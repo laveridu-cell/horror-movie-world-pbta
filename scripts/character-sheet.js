@@ -2,6 +2,7 @@ import { labels, slots, statKeys } from "../data/sheet-config.js";
 import { current } from "./archetypes.js";
 import { choose } from "./character-wizard.js";
 import { chooseMoves } from "./move-choice.js";
+import { bindDetails, renderDetails } from "./character-details.js";
 import { inactive, isValid, selection, sympathyMin } from "./archetype-mechanics.js";
 import { canEdit, isCharacter, MODULE_ID, renderTemplate } from "./resources.js";
 import { ensureMoves, reportGrantError } from "./moves.js";
@@ -134,7 +135,11 @@ export async function renderCharacterSheet(app, html) {
   bindSheetRolls(wrapper, app);
   if (editable) ensureMoves(actor).catch(reportGrantError);
   const context = sheetContext(actor, editable);
-  const markup = await renderTemplate("character-resources.hbs", context);
+  const description = wrapper.querySelector('.description[data-tab="description"] > .sheet-tab');
+  const [markup, details] = await Promise.all([
+    renderTemplate("character-resources.hbs", context),
+    description && context.type ? renderDetails(actor, editable) : null
+  ]);
   if (renders.get(app) !== renderId || !isCharacter(actor)) return;
 
   wrapper.classList.add("horror-movie-world-pbta", "hmw-character");
@@ -159,4 +164,9 @@ export async function renderCharacterSheet(app, html) {
   wrapper.querySelector(".hmw-resources")?.remove();
   stats.insertAdjacentHTML("afterend", markup);
   if (editable) bindResources(wrapper.querySelector(".hmw-resources"), app);
+  description?.querySelector(":scope > .hmw-details")?.remove();
+  if (details) {
+    description.insertAdjacentHTML("afterbegin", details);
+    if (editable) bindDetails(description.firstElementChild, app, context.type.id, reportError);
+  }
 }

@@ -1,0 +1,30 @@
+<section class="horror-movie-world-pbta hmw-editor">
+  <p>{{description}}</p>
+  <div class="hmw-pair">
+    <fieldset data-side="good">
+      <legend>{{text.Good}} · <span></span></legend>
+      {{#each good}}
+        <label><input type="checkbox" name="good" value="{{key}}" {{#if selected}}checked{{/if}}>{{name}}</label>
+      {{/each}}
+    </fieldset>
+    <fieldset data-side="bad">
+      <legend>{{text.Bad}} · <span></span></legend>
+      {{#each bad}}
+        <label><input type="checkbox" name="bad" value="{{key}}" {{#if selected}}checked{{/if}}>{{name}}</label>
+      {{/each}}
+    </fieldset>
+  </div>
+  {{#if adjustments}}
+    <label class="hmw-field">{{text.Death}}
+      <select name="death">
+        <option value="">{{text.Normal}}</option>
+        {{#each adjustments}}
+          <option value="{{key}}" {{#if selected}}selected{{/if}}>{{lookup ../text.Adjustments key}}</option>
+        {{/each}}
+      </select>
+    </label>
+  {{/if}}
+  <label class="hmw-field">{{text.Notes}}
+    <textarea name="notes" rows="2" placeholder="{{text.ResourceHint}}">{{notes}}</textarea>
+  </label>
+</section>

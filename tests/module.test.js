@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createPackage } from "../tools/package.js";
 import {
-  archive, files, manifest, metadata, read, root, hooks, initialize, mockTemplates, makeActor, setupSheet
+  archive, files, manifest, metadata, read, hooks, initialize, mockTemplates, makeActor, setupSheet
 } from "./fixture.js";
 
 test("Манифест задаёт окружение Foundry 14, PbtA и русский язык", () => {
@@ -39,20 +39,14 @@ test("Инициализация изолирована, повторный вы
   assert.deepEqual(api.migrations.steps, []);
 });
 
-test("Остальные компоненты запрашивают свои данные с учётом префикса сервера", async () => {
+test("Ресурсы и отношения загружаются из архива без запросов к серверу", () => {
   const { api } = initialize();
-  const prefix = `/foundry/${root}data/`;
-  globalThis.foundry = { utils: {
-    getRoute: path => `/foundry/${path}`,
-    fetchJsonWithTimeout: async url => url
-  } };
-  const sources = [
-    [api.relationships.load, "relationships", {}]
-  ];
-  for (const [load, name, empty] of sources) {
-    assert.equal(await load(), `${prefix}${name}.json`);
-    const data = JSON.parse(read(`data/${name}.json`));
-    assert.deepEqual(data, empty);
+  for (const [component, file] of [[api.relationships, "relationships"], [api.uniqueResources, "unique-resources"]]) {
+    const source = JSON.parse(read(`data/${file}.json`));
+    const data = component.load();
+    assert.deepEqual(data, source);
+    delete data[Object.keys(data)[0]];
+    assert.deepEqual(component.load(), source);
   }
 });
 

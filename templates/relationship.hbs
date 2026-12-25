@@ -1,0 +1,32 @@
+<section class="horror-movie-world-pbta hmw-editor">
+  {{#if previous}}
+    <strong>{{previous.name}}</strong>
+  {{else}}
+    {{#if people}}
+      <label class="hmw-field">{{text.Target}}
+        <select name="target">
+          <option value="">{{text.Select}}</option>
+          {{#each people}}<option value="{{id}}">{{name}}</option>{{/each}}
+          <option value="manual">{{text.Manual}}</option>
+        </select>
+      </label>
+    {{/if}}
+    <label class="hmw-field" data-manual {{#if people}}hidden{{/if}}>{{text.Name}}
+      <input type="text" name="person" autocomplete="off">
+    </label>
+  {{/if}}
+  <fieldset>
+    <legend>{{text.Prompt}}</legend>
+    {{#each prompts}}
+      <label><input type="radio" name="prompt" value="{{id}}" {{#if selected}}checked{{/if}}>{{description}}</label>
+    {{/each}}
+  </fieldset>
+  <label class="hmw-field">{{text.Notes}}
+    <textarea name="notes" rows="2" placeholder="{{text.BondHint}}">{{previous.notes}}</textarea>
+  </label>
+  {{#if previous.played}}
+    <p>✓ {{text.Played}}</p>
+  {{else}}
+    <label><input type="checkbox" name="accounted">{{text.Accounted}}</label>
+  {{/if}}
+</section>

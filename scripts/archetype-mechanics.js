@@ -57,7 +57,7 @@ export function inactive(actor, id) {
   return catalog.has(id) && !activeMoves(actor).some(move => move.id === id);
 }
 
-function ownedMoves(actor) {
+export function ownedMoves(actor) {
   const present = new Set(actor.items?.contents?.map(item => item.flags?.[MODULE_ID]?.moveId));
   return activeMoves(actor).filter(move => present.has(move.id));
 }

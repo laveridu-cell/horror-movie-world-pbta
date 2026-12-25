@@ -12,6 +12,9 @@ const files = [
   "templates/chat-result.hbs",
   "templates/roll-dialog.hbs",
   "templates/move-choice.hbs",
+  "templates/character-details.hbs",
+  "templates/unique-resource.hbs",
+  "templates/relationship.hbs",
   "scripts/main.js",
   "scripts/api.js",
   "scripts/resources.js",
@@ -25,6 +28,8 @@ const files = [
   "scripts/character-sheet.js",
   "scripts/tracks.js",
   "scripts/relationships.js",
+  "scripts/unique-resources.js",
+  "scripts/character-details.js",
   "scripts/archetype-mechanics.js",
   "scripts/migrations.js",
   "data/sheet-config.js",
@@ -33,6 +38,7 @@ const files = [
   "data/moves/special.json",
   "data/rolls.json",
   "data/relationships.json",
+  "data/unique-resources.json",
   "data/archetype-mechanics.json"
 ];
 

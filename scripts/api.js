@@ -7,5 +7,6 @@ export * as rolls from "./rolls.js";
 export * as chat from "./chat.js";
 export { health, fear } from "./tracks.js";
 export * as relationships from "./relationships.js";
+export * as uniqueResources from "./unique-resources.js";
 export * as archetypeMechanics from "./archetype-mechanics.js";
 export * as migrations from "./migrations.js";

@@ -1,0 +1,50 @@
+<section class="hmw-details">
+  {{#each resources}}
+    <section class="hmw-feature" data-resource="{{id}}">
+      <header class="hmw-line">
+        <h3>{{name}}</h3>
+        {{#if once}}
+          <label class="hmw-used">
+            <input type="checkbox" data-used {{#if used}}checked{{/if}} {{#unless ../editable}}disabled{{/unless}}>
+            {{../text.Used}}
+          </label>
+        {{/if}}
+        {{#if ../editable}}
+          <button type="button" data-hmw="resource">{{#if configured}}{{../text.Edit}}{{else}}{{../text.Configure}}{{/if}}</button>
+        {{/if}}
+      </header>
+      {{#if configured}}
+        <div class="hmw-qualities">
+          {{#each good}}{{#if selected}}<span class="hmw-positive">+ {{name}}</span>{{/if}}{{/each}}
+          {{#each bad}}{{#if selected}}<span class="hmw-negative">− {{name}}</span>{{/if}}{{/each}}
+        </div>
+        {{#if notes}}<p class="hmw-note">{{notes}}</p>{{/if}}
+      {{else}}
+        <p>{{description}}</p>
+      {{/if}}
+    </section>
+  {{/each}}
+  <section class="hmw-feature">
+    <header class="hmw-line">
+      <h3>{{text.Relationships}}</h3>
+      {{#if editable}}<button type="button" data-hmw="add">{{text.Add}}</button>{{/if}}
+    </header>
+    {{#each relationships}}
+      <div class="hmw-bond" data-bond="{{key}}">
+        <div class="hmw-line">
+          <strong>{{name}}</strong>
+          {{#if played}}
+            <span class="hmw-done">✓ {{../text.Played}}</span>
+          {{else if ../editable}}
+            <button type="button" data-hmw="play" title="{{../text.RewardHint}}">{{../text.Play}} +{{../reward}}</button>
+          {{/if}}
+          {{#if ../editable}}<button type="button" data-hmw="edit">{{../text.Edit}}</button>{{/if}}
+        </div>
+        <p>{{description}}</p>
+        {{#if notes}}<p class="hmw-note">{{notes}}</p>{{/if}}
+      </div>
+    {{else}}
+      <p>{{text.Empty}}</p>
+    {{/each}}
+  </section>
+</section>
