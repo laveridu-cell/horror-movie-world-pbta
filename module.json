@@ -1,0 +1,31 @@
+{
+  "id": "horror-movie-world-pbta",
+  "title": "Horror Movie World RU",
+  "description": "Бесплатный неофициальный модуль по игре Horror Movie World Фёдора Кукина для системы Powered by the Apocalypse. Лист персонажа, архетипы, ресурсы и основные ходы с учётом травм.",
+  "version": "0.1.1",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.370",
+    "maximum": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "pbta",
+        "type": "system",
+        "compatibility": {
+          "minimum": "1.2.2",
+          "verified": "1.2.2"
+        }
+      }
+    ]
+  },
+  "esmodules": ["scripts/main.js"],
+  "styles": [{ "src": "styles/module.css" }],
+  "languages": [
+    { "lang": "ru", "name": "Русский", "path": "lang/ru.json" }
+  ],
+  "url": "https://github.com/laveridu-cell/horror-movie-world-pbta",
+  "manifest": "https://github.com/laveridu-cell/horror-movie-world-pbta/releases/latest/download/module.json",
+  "download": "https://github.com/laveridu-cell/horror-movie-world-pbta/releases/download/v0.1.1/horror-movie-world-pbta.zip"
+}

@@ -1,0 +1,80 @@
+name: Сборка и выпуск модуля
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [module.json]
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+concurrency:
+  group: hmw-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Проверка и сборка
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Собрать версию из манифеста
+        run: |
+          tag="v$(node -p "require('./module.json').version")"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "Тег не соответствует версии модуля" >&2
+            exit 1
+          fi
+          npm run build -- "$tag"
+      - name: Проверить ZIP и сравнить манифесты
+        shell: bash
+        run: |
+          unzip -t dist/horror-movie-world-pbta.zip
+          unzip -p dist/horror-movie-world-pbta.zip module.json | cmp - dist/module.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/module.json
+            dist/horror-movie-world-pbta.zip
+          if-no-files-found: error
+
+  release:
+    name: Публикация в GitHub Releases
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Опубликовать только новую версию
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="v$(jq -er .version dist/module.json)"
+          versions=$(gh release list --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName')
+          if grep -Fxq "$tag" <<< "$versions"; then
+            echo "Версия $tag уже опубликована"
+            exit 0
+          fi
+          highest=$(printf '%s\n' "$versions" "$tag" | grep -Ex 'v[0-9]+[.][0-9]+[.][0-9]+' | sort -V | tail -1)
+          [[ "$highest" == "$tag" ]] || { echo "Уже выпущена более новая версия $highest"; exit 1; }
+          gh release create "$tag" --target "$GITHUB_SHA" --latest \
+            --title "Horror Movie World RU $tag" \
+            --generate-notes dist/module.json dist/horror-movie-world-pbta.zip

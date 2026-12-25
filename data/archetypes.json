@@ -1,0 +1,12 @@
+[
+  {"id":"nerd","name":"Ботан","healthMax":1,"fearMax":4,"statSets":[[-1,1,0,2],[-1,0,1,2],[0,1,-1,2],[0,0,0,2]]},
+  {"id":"survivor","name":"Выживший","healthMax":3,"fearMax":2,"statSets":[[1,2,-1,0],[-1,2,0,1],[0,2,-1,1],[0,2,0,0]]},
+  {"id":"jock","name":"Качок","healthMax":3,"fearMax":2,"statSets":[[2,0,1,-1],[2,1,0,-1],[2,-1,1,0],[2,0,0,0]]},
+  {"id":"innocent","name":"Невинный","healthMax":2,"fearMax":3,"statSets":[[0,2,-1,1],[1,2,-1,0],[-1,2,0,1],[0,2,0,0]]},
+  {"id":"loner","name":"Одиночка","healthMax":2,"fearMax":3,"statSets":[[2,0,1,-1],[-1,2,0,1],[0,-1,2,1],[0,1,-1,2]]},
+  {"id":"professor","name":"Профессор","healthMax":2,"fearMax":3,"statSets":[[-1,0,2,1],[0,-1,1,2],[-1,2,0,1],[0,0,1,1]]},
+  {"id":"child","name":"Ребёнок","healthMax":1,"fearMax":4,"statSets":[[-1,0,2,1],[-1,1,2,0],[-1,0,1,2]]},
+  {"id":"chick","name":"Цыпочка","healthMax":2,"fearMax":3,"statSets":[[1,-1,2,0],[0,-1,2,1],[1,0,2,-1],[0,0,2,0]]},
+  {"id":"sheriff","name":"Шериф","healthMax":3,"fearMax":2,"statSets":[[2,1,0,-1],[2,1,-1,0],[2,0,1,-1],[2,0,0,0]]},
+  {"id":"exorcist","name":"Экзорцист","healthMax":1,"fearMax":4,"statSets":[[-1,0,1,2],[-1,1,0,2],[0,1,-1,2],[0,0,0,2]]}
+]

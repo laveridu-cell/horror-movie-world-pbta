@@ -1,0 +1,13 @@
+<article class="horror-movie-world-pbta hmw-result">
+  <h3 class="hmw-title">{{title}}</h3>
+  <div>{{stat}} <strong>{{value}}</strong> · {{text.Dice}} {{faces}}</div>
+  {{#each modifiers}}<div>{{this}}</div>{{/each}}
+  {{!-- Только штатный HTML уже вычисленного Roll с числовой формулой. --}}
+  {{{dice}}}
+  <h4 class="hmw-outcome hmw-{{result}}">{{category}}</h4>
+  {{#if injury}}
+    <p>{{text.Total}} {{total}}. {{injury}} {{explanation}}</p>
+  {{/if}}
+  <div class="hmw-instructions">{{instructions}}</div>
+  {{#if reminder}}<p class="hmw-reminder">{{reminder}}</p>{{/if}}
+</article>
