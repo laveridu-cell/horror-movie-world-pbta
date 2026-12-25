@@ -1,0 +1,30 @@
+<section class="hmw-resources">
+  {{#unless type}}<p class="hmw-hint">{{labels.CharacterWizard.Hint}}</p>{{/unless}}
+  <div class="hmw-tracks">
+    {{#each tracks}}
+      <div class="hmw-track" role="group" aria-label="{{label}}" {{#if hint}}title="{{hint}}"{{/if}}>
+        <span>{{label}}</span>
+        <div class="hmw-slots">
+          {{#each slots}}
+            <input type="checkbox" data-key="{{../key}}" data-slot="{{slot}}"
+              aria-label="{{../label}} {{slot}}{{#if locked}} · {{@root.labels.Disabled}}{{/if}}"
+              {{#if checked}}checked{{/if}}
+              {{#if locked}}disabled class="hmw-locked"{{else}}{{#unless @root.editable}}disabled{{/unless}}{{/if}}>
+          {{/each}}
+        </div>
+      </div>
+    {{/each}}
+    <label class="hmw-track hmw-sympathy">{{labels.Sympathy}}
+      <input type="number" step="1" min="0" data-key="hmwSympathy" value="{{sympathy}}" {{#unless editable}}disabled{{/unless}}>
+    </label>
+  </div>
+  <div class="hmw-injuries" role="group" aria-label="{{labels.Injuries}}">
+    {{#each injuries}}
+      <label>
+        <input type="checkbox" data-key="hmwInjuries" data-slot="{{key}}"
+          {{#if checked}}checked{{/if}} {{#unless @root.editable}}disabled{{/unless}}>
+        <span>{{label}} <small>{{stat}}</small></span>
+      </label>
+    {{/each}}
+  </div>
+</section>

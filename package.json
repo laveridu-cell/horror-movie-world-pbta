@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "fflate": "0.8.4",
-    "handlebars": "4.7.10"
+    "handlebars": "4.7.10",
+    "jsdom": "26.1.0"
   }
 }

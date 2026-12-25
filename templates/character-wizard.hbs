@@ -1,3 +1,31 @@
 <section class="horror-movie-world-pbta hmw-wizard">
-  <h2 class="hmw-title">{{localize "HMWRU.CharacterWizard.Title"}}</h2>
+  <label class="hmw-picker">{{labels.CharacterWizard.Archetype}}
+    <select name="hmw-archetype" autofocus>
+      <option value="">{{labels.CharacterWizard.Choose}}</option>
+      {{#each choices}}
+        <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+      {{/each}}
+    </select>
+  </label>
+  {{#if previous}}<p>{{labels.CharacterWizard.Replace}}</p>{{/if}}
+  {{#each choices}}
+    <section data-archetype="{{id}}" hidden>
+      <div class="hmw-limits">
+        <span>{{../labels.Health}} <strong>{{healthMax}}</strong></span>
+        <span>{{../labels.Fear}} <strong>{{fearMax}}</strong></span>
+      </div>
+      {{#if reduction}}<p role="alert" class="hmw-warning">{{../labels.CharacterWizard.Reduction}}</p>{{/if}}
+      <fieldset>
+        <legend>{{../labels.CharacterWizard.Sets}}</legend>
+        {{#each sets}}
+          <label class="hmw-set">
+            <input type="radio" name="hmw-set" value="{{@index}}" disabled>
+            <span class="hmw-values">
+              {{#each this}}<span>{{label}} <strong>{{value}}</strong></span>{{/each}}
+            </span>
+          </label>
+        {{/each}}
+      </fieldset>
+    </section>
+  {{/each}}
 </section>

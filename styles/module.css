@@ -6,3 +6,203 @@
 .horror-movie-world-pbta.hmw-result {
   overflow-wrap: anywhere;
 }
+
+/* Сохраняем элементы и обработчики PbtA. Меняется только компоновка листа HMW. */
+.horror-movie-world-pbta.hmw-window.pbta.sheet.actor {
+  min-width: min(27rem, 96vw);
+}
+
+.horror-movie-world-pbta.hmw-character {
+  container: hmw / inline-size;
+  --hmw-accent: #892c36;
+  --hmw-rule: #422f322e;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-playbook > :is(.view-playbook, .charplaybook, .advancement) {
+  display: none;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-playbook .hmw-entry {
+  color: #fff;
+  background: var(--hmw-accent);
+  border: 0;
+  padding: 0.3rem 0.6rem;
+  font-weight: bold;
+  line-height: 1.35;
+  min-height: 2rem;
+  white-space: normal;
+}
+
+.horror-movie-world-pbta.hmw-character .hmw-entry:hover:not(:disabled) {
+  background: #651e29;
+  color: white;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--image {
+  flex: 0 0 6rem;
+  margin-right: 0.65rem;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .profile-img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  gap: 0.4rem;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stat .cell__title {
+  white-space: nowrap;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+.horror-movie-world-pbta .hmw-resources {
+  margin-top: 0.65rem;
+  flex: none;
+}
+
+.horror-movie-world-pbta .hmw-hint,
+.horror-movie-world-pbta .hmw-warning {
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid #a04346;
+  background: #a0434615;
+}
+
+.horror-movie-world-pbta .hmw-tracks,
+.horror-movie-world-pbta .hmw-injuries {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--hmw-rule);
+}
+
+.horror-movie-world-pbta .hmw-tracks {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.horror-movie-world-pbta .hmw-track {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  font-weight: bold;
+}
+
+.horror-movie-world-pbta .hmw-slots,
+.horror-movie-world-pbta .hmw-injuries label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.horror-movie-world-pbta .hmw-resources input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--hmw-accent);
+}
+
+.horror-movie-world-pbta .hmw-resources input.hmw-locked:disabled {
+  appearance: none;
+  background: repeating-linear-gradient(135deg, #bbb 0 3px, #d6d6d6 3px 6px);
+  border: 1px solid #888;
+  border-radius: 3px;
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.horror-movie-world-pbta .hmw-locked::before,
+.horror-movie-world-pbta .hmw-locked::after {
+  display: none;
+}
+
+.horror-movie-world-pbta .hmw-sympathy input {
+  width: 5rem;
+  text-align: center;
+  font-weight: bold;
+}
+
+.horror-movie-world-pbta .hmw-injuries {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.horror-movie-world-pbta .hmw-injuries small {
+  display: block;
+  font-weight: normal;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-bottom .description .cell--bio {
+  min-height: 8rem;
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+
+@container hmw (width < 45rem) {
+  .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list,
+  .horror-movie-world-pbta .hmw-tracks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .horror-movie-world-pbta .hmw-sympathy {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+}
+
+@container hmw (width < 27rem) {
+  .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--image {
+    flex-basis: 3.5rem;
+  }
+
+  .horror-movie-world-pbta .hmw-injuries {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Выбор набора характеристик */
+.horror-movie-world-pbta.hmw-wizard [hidden] {
+  display: none;
+}
+
+.horror-movie-world-pbta .hmw-picker {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.horror-movie-world-pbta .hmw-limits {
+  display: flex;
+  gap: 1.5rem;
+  margin-block: 0.75rem;
+}
+
+.horror-movie-world-pbta .hmw-set {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.65rem 0.3rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.horror-movie-world-pbta .hmw-set:hover,
+.horror-movie-world-pbta .hmw-set:has(:checked) {
+  background: #aa596423;
+  border-color: #aa5964;
+}
+
+.horror-movie-world-pbta .hmw-values {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.7rem, 1fr));
+  gap: 0.35rem;
+  white-space: nowrap;
+}
