@@ -3,7 +3,7 @@ import { current } from "./archetypes.js";
 import { choose } from "./character-wizard.js";
 import { canEdit, isCharacter, renderTemplate } from "./resources.js";
 import { ensureMoves, reportGrantError } from "./moves.js";
-import { bindMoveRolls } from "./rolls.js";
+import { bindSheetRolls } from "./rolls.js";
 import { marks, tracks } from "./tracks.js";
 
 function changeResource(actor, key, slot, value) {
@@ -78,6 +78,23 @@ function bindResources(panel, app) {
   });
 }
 
+// Настройки hide* в PbtA меняют весь мир. Здесь меняется только разметка
+// текущего листа. Кнопки и поля поправок сохраняют обработчики системы.
+function configureRollControls(wrapper) {
+  const panel = wrapper.querySelector('[data-tab="moves"] .sheet-resources');
+  if (!panel) return;
+  for (const cell of panel.querySelectorAll(":scope > :is(.cell--hold, .cell--roll-formula, .cell--roll-mode)")) {
+    cell.remove();
+  }
+  if (!panel.childElementCount) return panel.remove();
+  for (const key of ["forward", "ongoing"]) {
+    const title = panel.querySelector(`.cell--${key} > .cell__title`);
+    if (!title) continue;
+    title.textContent = labels.Moves[key];
+    title.title = labels.Moves[key + "Hint"];
+  }
+}
+
 const renders = new WeakMap();
 
 // В PbtA 1.2.2 штатный лист — AppV1. Хук получает jQuery-объект с формой.
@@ -94,7 +111,8 @@ export async function renderCharacterSheet(app, html) {
   const renderId = Symbol();
   renders.set(app, renderId);
   const editable = canEdit(actor) && app.isEditable;
-  bindMoveRolls(wrapper, app);
+  configureRollControls(wrapper);
+  bindSheetRolls(wrapper, app);
   if (editable) ensureMoves(actor).catch(reportGrantError);
   const context = sheetContext(actor, editable);
   const markup = await renderTemplate("character-resources.hbs", context);

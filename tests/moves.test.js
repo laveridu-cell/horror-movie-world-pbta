@@ -204,6 +204,7 @@ function rolling(dice = 10) {
     dialog.calls.push(options.buttons);
     const form = document.createElement("form");
     form.append(options.content);
+    assert.equal(form.elements.namedItem("hold"), null);
     form.elements.namedItem("modifier").value = dialog.modifier;
     for (const name of dialog.selected) form.elements.namedItem(name).checked = true;
     const choice = options.buttons.find(b => b.action === dialog.action) ?? options.buttons[0];
@@ -229,6 +230,128 @@ function rolling(dice = 10) {
   } };
   return { ...sheet, evaluated, messages, dialog };
 }
+
+test("На вкладке ходов HMW остаются штатные поля поправок и обе шкалы, настройки персонажа сохраняются", async () => {
+  for (const type of ["character", "npc"]) {
+    const { actor, render, inputs } = setupSheet();
+    actor.type = type;
+    actor.flags.pbta = { rollMode: "dis" };
+    actor.system.resources = { hold: { value: 3 }, rollFormula: "3d6kl2" };
+    const before = JSON.stringify(actor);
+    const tab = document.querySelector(".moves");
+    tab.dataset.tab = "moves";
+    tab.insertAdjacentHTML("afterbegin", `<section class="sheet-resources">
+      <div class="cell cell--roll-formula"></div>
+      <div class="cell cell--forward"><label class="cell__title"></label><button type="button">+</button></div>
+      <div class="cell cell--ongoing"><label class="cell__title"></label><input type="number" value="-1"></div>
+      <div class="cell cell--hold"></div>
+      <div class="cell cell--roll-mode"></div>
+    </section>`);
+    const panel = tab.querySelector(".sheet-resources");
+    const plus = panel.querySelector("button");
+    const ongoing = panel.querySelector("input");
+    await render();
+    await render();
+    assert.equal(panel.children.length, type === "npc" ? 5 : 2);
+    assert.equal(panel.querySelector("button"), plus);
+    assert.equal(panel.querySelector("input"), ongoing);
+    assert.equal(JSON.stringify(actor), before);
+    if (type === "character") {
+      assert.deepEqual([...panel.querySelectorAll("label")].map(label => label.textContent),
+        ["Временный козырь", "Постоянный козырь"]);
+      assert.equal(inputs("hmwTrump").length, 4);
+      assert.equal(inputs("hmwChance").length, 4);
+      panel.replaceChildren();
+      await render();
+      assert.equal(tab.querySelector(".sheet-resources"), null);
+    }
+  }
+});
+
+test("Прямая проверка Храбрости с Паникой даёт частичный успех на 13 без скрытых параметров PbtA", async () => {
+  const { actor, render, evaluated, messages, dialog } = rolling(12);
+  actor.flags.pbta = { rollMode: "adv" };
+  actor.system.resources = { hold: { value: 2 }, rollFormula: "3d6kh2" };
+  actor.system.stats.courage.value = 1;
+  actor.system.attributes.hmwInjuries.options.courage.value = true;
+  const before = JSON.stringify([actor.flags, actor.system]);
+  const stats = document.querySelector(".sheet-attributes");
+  stats.innerHTML = `<div class="stat" data-stat="courage">
+    <label class="stat-rollable rollable"><i></i>Храбрость</label></div>`;
+  let native = 0;
+  stats.querySelector("label").addEventListener("click", () => native++);
+  await render();
+  await render();
+  stats.querySelector("i").click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(native, 0);
+  assert.equal(dialog.calls.length, 0);
+  assert.equal(evaluated.length, 1);
+  assert.equal(evaluated[0].formula, "2d6 + 1");
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].flags[scope].result, "partial");
+  assert.equal(messages[0].flags.pbta, undefined);
+  assert.match(messages[0].content, /Храбрость.*Итого 13. Паника снижает полный успех до частичного/s);
+  assert.doesNotMatch(messages[0].content, /hmw-instructions|undefined/);
+  assert.equal(JSON.stringify([actor.flags, actor.system]), before);
+});
+
+test("Проверки четырёх характеристик учитывают только свою травму, чужая кнопка остаётся штатной", async () => {
+  const { actor, app, render, evaluated, messages, dialog } = rolling(7);
+  const stats = document.querySelector(".sheet-attributes");
+  stats.innerHTML = '<div class="stat"><label class="stat-rollable rollable"></label></div>';
+  const button = stats.querySelector("label");
+  let native = 0;
+  button.addEventListener("click", () => native++);
+  await render();
+  const click = async key => {
+    button.parentElement.dataset.stat = key;
+    button.click();
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  for (const [stat, injury] of Object.entries(actor.system.attributes.hmwInjuries.options)) {
+    await click(stat);
+    assert.equal(messages.at(-1).flags[scope].result, "partial");
+    injury.value = true;
+    await click(stat);
+    assert.deepEqual(messages.at(-1).flags[scope], { stat, base: "partial", result: "failure" });
+    assert.equal(messages.at(-1).content.match(/Отметь 1 очко симпатии за провал/g).length, 1);
+  }
+  await click("token");
+  assert.equal(native, 1);
+  app.isEditable = false;
+  await click("body");
+  assert.equal(native, 1);
+  assert.equal(dialog.calls.length, 0);
+  assert.equal(evaluated.length, 8);
+  assert.equal(messages.length, 8);
+  assert.equal(actor.writes.length, 0);
+});
+
+test("При выборе поправок для характеристики доступны только два козыря, отмена не расходует их", async () => {
+  const { actor, render, evaluated, messages, dialog } = rolling(8);
+  actor.flags.pbta = { rollMode: "dis" };
+  actor.system.resources = {
+    hold: { value: 3 }, rollFormula: "3d6kl2", forward: { value: 1 }, ongoing: { value: -1 }
+  };
+  const stats = document.querySelector(".sheet-attributes");
+  stats.innerHTML = '<div class="stat" data-stat="brains"><label class="stat-rollable rollable"></label></div>';
+  await render();
+  const button = stats.querySelector("label");
+  dialog.action = "cancel";
+  button.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(messages.length + evaluated.length + actor.writes.length, 0);
+  dialog.action = "brains";
+  dialog.selected = ["ongoing"];
+  button.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(dialog.calls.length, 2);
+  assert.equal(evaluated[0].formula, "2d6 - 1");
+  assert.equal(messages.length, 1);
+  assert.match(messages[0].content, /Постоянный штраф -1/);
+  assert.equal(actor.writes.length, 0);
+});
 
 test("Удрать с 10 и Паникой даёт выбор цены только для Храбрости, отмена ничего не меняет", async () => {
   const { actor, api, move, dialog, evaluated, messages } = rolling();
@@ -332,15 +455,25 @@ test("Штатные описания, два информационных хо�
   await render();
   await render();
   for (const icon of passthrough) icon.click();
+  assert.match(check.parentElement.title, /Shift/);
+  assert.ok(passthrough.every(icon => !icon.parentElement.title));
   assert.equal(native, 5);
   assert.equal(dialog.calls.length, 0);
   check.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(native, 5);
-  assert.equal(dialog.calls.length, 1);
+  assert.equal(dialog.calls.length, 0);
   assert.equal(evaluated.length, 1);
   assert.equal(messages.length, 1);
   assert.equal(messages[0].content.match(/class="dice-roll"/g).length, 1);
+  dialog.modifier = -1;
+  check.dispatchEvent(new document.defaultView.MouseEvent("click", { bubbles: true, shiftKey: true }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(dialog.calls.length, 1);
+  assert.equal(evaluated.length, 2);
+  assert.equal(messages.length, 2);
+  assert.equal(evaluated[1].formula, "2d6 - 1");
+  assert.equal(native, 5);
 });
 
 test("У каждого броскового хода в карточке только инструкции итоговой категории", async () => {

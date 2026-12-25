@@ -7,6 +7,13 @@
   overflow-wrap: anywhere;
 }
 
+.horror-movie-world-pbta.hmw-result .hmw-title,
+.horror-movie-world-pbta.hmw-result .hmw-outcome,
+.horror-movie-world-pbta.hmw-roll-dialog .hmw-title {
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
 /* Сохраняем элементы и обработчики PbtA. Меняется только компоновка листа HMW. */
 .horror-movie-world-pbta.hmw-window.pbta.sheet.actor {
   min-width: min(27rem, 96vw);
@@ -16,6 +23,11 @@
   container: hmw / inline-size;
   --hmw-accent: #892c36;
   --hmw-rule: #422f322e;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-resources :is(.cell--forward, .cell--ongoing) input {
+  padding-inline: 1.5rem;
+  text-align: center;
 }
 
 .horror-movie-world-pbta.hmw-character .sheet-playbook > :is(.view-playbook, .charplaybook, .advancement) {
@@ -144,6 +156,11 @@
 }
 
 @container hmw (width < 45rem) {
+  .horror-movie-world-pbta.hmw-character .sheet-resources :is(.cell--forward, .cell--ongoing) .cell__title {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
   .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list,
   .horror-movie-world-pbta .hmw-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -237,6 +254,7 @@
 }
 
 .horror-movie-world-pbta .hmw-instructions {
+  margin-block-start: 0.35rem;
   white-space: pre-line;
   line-height: 1.4;
 }

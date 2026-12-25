@@ -16,25 +16,27 @@ function instructionText(html) {
 export async function postResult({ actor, item, roll, stat, value, modifiers, base, result, reduced }) {
   const text = labels.Chat;
   const content = await renderTemplate("chat-result.hbs", {
-    title: item.name,
+    title: item?.name,
     stat: labels.Stats[stat], value, modifiers,
     faces: roll.dice.flatMap(die => die.results.map(face => face.result)).join(" + "),
     dice: await roll.render(),
     total: roll.total, result, category: text[result],
     injury: reduced ? labels.Injury[stat] : null,
     explanation: base === "success" ? text.LowerSuccess : text.LowerPartial,
-    instructions: instructionText(item.system.moveResults[result]?.value ?? ""),
+    instructions: item && instructionText(item.system.moveResults[result]?.value ?? ""),
     reminder: result === "failure" ? text.Sympathy : null,
     text
   });
+  const flags = { [MODULE_ID]: { stat, base, result } };
+  if (item) {
+    flags.pbta = { itemUuid: item.uuid };
+    flags[MODULE_ID].moveId = item.flags[MODULE_ID].moveId;
+  }
   return roll.toMessage({
     author: game.user.id,
     speaker: foundry.documents.ChatMessage.getSpeaker({ actor, token: actor.token }),
     content,
-    flags: {
-      pbta: { itemUuid: item.uuid },
-      [MODULE_ID]: { moveId: item.flags[MODULE_ID].moveId, stat, base, result }
-    }
+    flags
   }, { messageMode: game.settings.get("core", "messageMode") });
 }
 
