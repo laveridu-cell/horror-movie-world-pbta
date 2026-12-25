@@ -1,0 +1,12 @@
+<section class="horror-movie-world-pbta hmw-roll-dialog">
+  <h3 class="hmw-title">{{name}}</h3>
+  {{#if fixed}}<p><strong>{{fixed}}</strong></p>{{else}}<p>{{text.Choose}}</p>{{/if}}
+  {{#if itemMod}}<p>{{text.ItemModifier}} {{itemMod}}</p>{{/if}}
+  <label class="hmw-modifier">{{text.Modifier}}
+    <input type="number" step="1" value="0" name="modifier" required>
+  </label>
+  {{#each resources}}
+    <label class="hmw-modifier">{{label}} <input type="checkbox" name="{{key}}"></label>
+  {{/each}}
+  <p class="notes">{{text.Hint}}</p>
+</section>

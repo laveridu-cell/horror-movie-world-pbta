@@ -2,6 +2,8 @@ import { labels, slots, statKeys } from "../data/sheet-config.js";
 import { current } from "./archetypes.js";
 import { choose } from "./character-wizard.js";
 import { canEdit, isCharacter, renderTemplate } from "./resources.js";
+import { ensureMoves, reportGrantError } from "./moves.js";
+import { bindMoveRolls } from "./rolls.js";
 import { marks, tracks } from "./tracks.js";
 
 function changeResource(actor, key, slot, value) {
@@ -92,6 +94,8 @@ export async function renderCharacterSheet(app, html) {
   const renderId = Symbol();
   renders.set(app, renderId);
   const editable = canEdit(actor) && app.isEditable;
+  bindMoveRolls(wrapper, app);
+  if (editable) ensureMoves(actor).catch(reportGrantError);
   const context = sheetContext(actor, editable);
   const markup = await renderTemplate("character-resources.hbs", context);
   if (renders.get(app) !== renderId || !isCharacter(actor)) return;

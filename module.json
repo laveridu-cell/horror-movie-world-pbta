@@ -1,7 +1,7 @@
 {
   "id": "horror-movie-world-pbta",
   "title": "Horror Movie World RU",
-  "description": "Русскоязычный модуль Horror Movie World для системы Powered by the Apocalypse. Лист персонажа, архетипы и ручной учёт ресурсов.",
+  "description": "Русскоязычный модуль Horror Movie World для системы Powered by the Apocalypse. Лист персонажа, архетипы, ресурсы и основные ходы с учётом травм.",
   "version": "0.1.0",
   "compatibility": {
     "minimum": "14",

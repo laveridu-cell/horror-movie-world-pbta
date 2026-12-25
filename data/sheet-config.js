@@ -1,3 +1,4 @@
+import rolls from "./rolls.json" with { type: "json" };
 import ru from "../lang/ru.json" with { type: "json" };
 
 export const labels = ru.HMWRU;
@@ -17,12 +18,7 @@ function track(label) {
 
 // PbtA хранит эти атрибуты на персонаже. Без position система не выводит их второй раз.
 export const sheetConfig = {
-  rollFormula: "2d6",
-  rollResults: {
-    failure: { start: null, end: 6, label: "6−" },
-    partial: { start: 7, end: 9, label: "7–9" },
-    success: { start: 10, end: null, label: "10+" }
-  },
+  ...rolls,
   actorTypes: {
     character: {
       label: labels.Character,

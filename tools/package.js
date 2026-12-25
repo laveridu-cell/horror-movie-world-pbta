@@ -10,6 +10,7 @@ const files = [
   "templates/character-wizard.hbs",
   "templates/character-resources.hbs",
   "templates/chat-result.hbs",
+  "templates/roll-dialog.hbs",
   "scripts/main.js",
   "scripts/api.js",
   "scripts/resources.js",

@@ -1,26 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { after, before, test } from "node:test";
-import { pathToFileURL } from "node:url";
-import { unzipSync } from "fflate";
-import Handlebars from "handlebars";
-import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
 import { createPackage } from "../tools/package.js";
-
-const { manifest, archive } = createPackage();
-const files = unzipSync(archive);
-const metadata = JSON.parse(manifest);
-const root = `modules/${metadata.id}/`;
-const read = path => Buffer.from(files[path]).toString("utf8");
-const allowedPaths = [
-  /^module\.json$/,
-  /^data\/sheet-config\.js$/,
-  /^scripts\/[\w-]+\.js$/,
-  /^styles\/[\w-]+\.css$/,
-  /^templates\/[\w-]+\.hbs$/,
-  /^(?:lang|data)\/(?:[\w-]+\/)*[\w-]+\.json$/
-];
+import {
+  archive, files, manifest, metadata, read, root, hooks, initialize, mockTemplates, makeActor, setupSheet
+} from "./fixture.js";
 
 test("Манифест задаёт окружение Foundry 14, PbtA и русский язык", () => {
   assert.equal(metadata.title, "Horror Movie World RU");
@@ -43,45 +27,6 @@ test("Сборка по тегу воспроизводима и отклоня�
   assert.throws(() => createPackage("v0.0.0"), /Тег не соответствует/);
 });
 
-// Загружаем ES-модули из отдельной копии ZIP, чтобы заметить пропущенный импорт.
-let installDir;
-const hooks = {};
-function register(name, callback) {
-  assert.ok(!hooks[name], `Повторная регистрация: ${name}`);
-  hooks[name] = callback;
-}
-
-before(async () => {
-  mkdirSync("dist", { recursive: true });
-  installDir = mkdtempSync(resolve("dist/test-"));
-  for (const [file, bytes] of Object.entries(files)) {
-    assert.ok(allowedPaths.some(pattern => pattern.test(file)), `Лишний файл в ZIP: ${file}`);
-    const target = join(installDir, file);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, bytes);
-  }
-  globalThis.Hooks = { once: register, on: register };
-  await import(pathToFileURL(join(installDir, metadata.esmodules[0])));
-});
-
-after(() => {
-  delete globalThis.document;
-  delete globalThis.ui;
-  delete globalThis.Hooks;
-  delete globalThis.game;
-  delete globalThis.foundry;
-  if (installDir) rmSync(installDir, { recursive: true, force: true });
-});
-
-function initialize(systemId = "pbta", module = { active: true }) {
-  globalThis.game = {
-    system: { id: systemId },
-    modules: new Map([[metadata.id, module]])
-  };
-  hooks.init();
-  return module;
-}
-
 test("Инициализация изолирована, повторный вызов сохраняет существующий API", () => {
   assert.equal(initialize("other").api, undefined);
   assert.equal(initialize("pbta", { active: false }).api, undefined);
@@ -102,10 +47,8 @@ test("Остальные компоненты запрашивают свои д
     fetchJsonWithTimeout: async url => url
   } };
   const sources = [
-    [api.moves.loadCommon, "moves/common", []],
     [api.moves.loadSpecial, "moves/special", []],
     [api.archetypeMechanics.load, "archetype-mechanics", {}],
-    [api.rolls.load, "rolls", {}],
     [api.relationships.load, "relationships", {}]
   ];
   for (const [load, name, empty] of sources) {
@@ -115,27 +58,12 @@ test("Остальные компоненты запрашивают свои д
   }
 });
 
-function mockTemplates() {
-  const strings = JSON.parse(read(metadata.languages[0].path));
-  const engine = Handlebars.create();
-  engine.registerHelper("localize", key => key.split(".").reduce((o, k) => o[k], strings));
-  globalThis.foundry = { applications: { handlebars: {
-    renderTemplate: async (path, data) => {
-      assert.ok(path.startsWith(root));
-      return engine.compile(read(path.slice(root.length)))(data);
-    }
-  } } };
-}
-
-test("Шаблоны используют русские строки, изолированные классы и экранирование HTML", async () => {
+test("Диалог архетипов использует русские строки и изолированные классы", async () => {
   const { api } = initialize();
   mockTemplates();
   const wizard = await api.characterWizard.render();
-  const result = await api.chat.renderResult("<b>текст</b>");
   assert.match(wizard, /Выберите один набор характеристик/);
-  assert.match(result, /Результат броска/);
-  assert.match(result, /&lt;b&gt;текст&lt;\/b&gt;/);
-  for (const html of [wizard, result]) assert.ok(html.includes(`class="${metadata.id} `));
+  assert.ok(wizard.includes(`class="${metadata.id} `));
 });
 
 const statKeys = ["body", "courage", "charm", "brains"];
@@ -160,6 +88,7 @@ test("Первый запуск без сети, обычное открытие
   assert.equal(hooks.pbtaSheetConfig(), undefined);
   const config = game.pbta.sheetConfig;
   assert.equal(config.rollFormula, "2d6");
+  assert.deepEqual(config.rollResults, JSON.parse(read("data/rolls.json")).rollResults);
   assert.deepEqual(Object.values(config.rollResults).map(r => [r.start, r.end]), [[null, 6], [7, 9], [10, null]]);
   const character = config.actorTypes.character;
   assert.deepEqual(Object.keys(character.stats), statKeys);
@@ -178,23 +107,6 @@ test("Первый запуск без сети, обычное открытие
   hooks.pbtaSheetConfig();
   assert.equal(writes.length, 1);
 });
-
-function makeActor(api, owner = true) {
-  const { stats, attributes, details } = api.sheetConfig.load().actorTypes.character;
-  return {
-    type: "character", isOwner: owner, flags: {}, writes: [],
-    system: { stats, attributes, details, playbook: { uuid: "" } },
-    async update(changes) {
-      this.writes.push(changes);
-      for (const [path, value] of Object.entries(changes)) {
-        const keys = path.split(".");
-        const last = keys.pop();
-        const target = keys.reduce((object, key) => object[key] ??= {}, this);
-        target[last] = value;
-      }
-    }
-  };
-}
 
 test("Применяются ровно 39 целых наборов десяти архетипов, порядок полей фиксирован", async () => {
   const { api } = initialize();
@@ -224,25 +136,6 @@ test("Применяются ровно 39 целых наборов десят�
   }
   assert.equal(actor.writes.length, 39);
 });
-
-function setupSheet(owner = true) {
-  const { api } = initialize();
-  mockTemplates();
-  globalThis.ui = { notifications: { warn() {}, error: assert.fail } };
-  const dom = new JSDOM(`<div class="window-app"><form><div class="sheet-wrapper">
-    <div class="sheet-playbook"><select class="charplaybook"></select></div>
-    <div class="sheet-top"><section class="sheet-attributes"></section></div>
-    <div class="moves"><button class="item-create"></button></div>
-  </div></form></div>`);
-  globalThis.document = dom.window.document;
-  const actor = makeActor(api, owner);
-  const app = { actor, isEditable: owner };
-  const render = () => hooks.renderPbtaActorSheet(app, [document.querySelector("form")]);
-  const inputs = key => [...document.querySelectorAll(`input[data-key="${key}"]`)];
-  const active = key => inputs(key).filter(input => !input.disabled).length;
-  const marked = key => inputs(key).filter(input => input.checked).length;
-  return { api, actor, app, render, inputs, active, marked };
-}
 
 test("Четыре шкалы, редактирование, уменьшение пределов и независимость персонажей", async () => {
   const { actor, api, render, inputs, active, marked } = setupSheet();

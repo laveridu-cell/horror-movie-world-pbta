@@ -206,3 +206,42 @@
   gap: 0.35rem;
   white-space: nowrap;
 }
+
+.horror-movie-world-pbta.hmw-roll-dialog .hmw-modifier {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-block: 0.6rem;
+  gap: 1rem;
+}
+
+.horror-movie-world-pbta .hmw-modifier input[type="number"] {
+  flex: 0 0 5rem;
+  text-align: center;
+}
+
+.horror-movie-world-pbta.hmw-result .hmw-outcome {
+  margin-block: 0.65rem 0.35rem;
+  padding: 0.3rem 0.5rem;
+  font-weight: bold;
+  color: white;
+  background: #355c50;
+}
+
+.horror-movie-world-pbta.hmw-result .hmw-partial {
+  background: #745021;
+}
+
+.horror-movie-world-pbta.hmw-result .hmw-failure {
+  background: #862d39;
+}
+
+.horror-movie-world-pbta .hmw-instructions {
+  white-space: pre-line;
+  line-height: 1.4;
+}
+
+.horror-movie-world-pbta .hmw-reminder {
+  font-weight: bold;
+  margin-bottom: 0;
+}
