@@ -1,0 +1,47 @@
+<section class="horror-movie-world-pbta hmw-move-choice">
+  <strong>{{instruction}}</strong>
+  {{#each moves}}
+    <div class="hmw-option hmw-move-row">
+      <label>
+        <input type="checkbox" name="own" value="{{id}}" {{#if checked}}checked{{/if}} {{#if required}}data-required disabled{{/if}}>
+        <span><strong>{{name}}</strong>{{#if required}} · {{../text.Required}}{{/if}}{{#if stat}} · {{stat}}{{/if}}</span>
+      </label>
+      <details>
+        <summary>{{../text.Preview}}</summary>
+        <p>{{description}}</p>
+        {{#if questions}}<ul>{{#each questions}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+        {{#each outcomes}}<p><b>{{label}}</b> · {{result}}</p>{{/each}}
+        {{#if list}}<ul>{{#each list.entries}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+      </details>
+    </div>
+  {{/each}}
+  {{#if source}}
+    <div class="hmw-option" data-source="{{source}}" hidden>
+      <label>{{text.Borrow}}
+        <select name="borrowed">
+          <option value="">{{text.Empty}}</option>
+          {{#each borrowed}}
+            <optgroup label="{{name}}">
+              {{#each moves}}
+                <option value="{{id}}" data-hint="{{description}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+              {{/each}}
+            </optgroup>
+          {{/each}}
+        </select>
+        <span></span>
+      </label>
+    </div>
+  {{/if}}
+  <div class="hmw-option">
+    <label>{{text.Era}}
+      <select name="era">
+        <option value="">{{text.NoEra}}</option>
+        {{#each eras}}
+          <option value="{{id}}" data-hint="{{fear}}" {{#if selected}}selected{{/if}}>{{name}} · {{years}}</option>
+        {{/each}}
+      </select>
+      <span></span>
+    </label>
+  </div>
+  <p class="notes">{{text.Hint}}</p>
+</section>

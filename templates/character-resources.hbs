@@ -15,7 +15,7 @@
       </div>
     {{/each}}
     <label class="hmw-track hmw-sympathy">{{labels.Sympathy}}
-      <input type="number" step="1" min="0" data-key="hmwSympathy" value="{{sympathy}}" {{#unless editable}}disabled{{/unless}}>
+      <input type="number" step="1" min="{{sympathyMin}}" data-key="hmwSympathy" value="{{sympathy}}" {{#unless editable}}disabled{{/unless}}>
     </label>
   </div>
   <div class="hmw-injuries" role="group" aria-label="{{labels.Injuries}}">

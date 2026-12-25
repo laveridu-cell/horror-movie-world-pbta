@@ -1,7 +1,9 @@
 import { labels, slots, statKeys } from "../data/sheet-config.js";
 import { current } from "./archetypes.js";
 import { choose } from "./character-wizard.js";
-import { canEdit, isCharacter, renderTemplate } from "./resources.js";
+import { chooseMoves } from "./move-choice.js";
+import { inactive, isValid, selection, sympathyMin } from "./archetype-mechanics.js";
+import { canEdit, isCharacter, MODULE_ID, renderTemplate } from "./resources.js";
 import { ensureMoves, reportGrantError } from "./moves.js";
 import { bindSheetRolls } from "./rolls.js";
 import { marks, tracks } from "./tracks.js";
@@ -9,7 +11,7 @@ import { marks, tracks } from "./tracks.js";
 function changeResource(actor, key, slot, value) {
   if (!canEdit(actor)) return;
   if (key === "hmwSympathy") {
-    if (!Number.isSafeInteger(value) || value < 0) return;
+    if (!Number.isSafeInteger(value) || value < sympathyMin(actor)) return;
     return actor.update({ "system.attributes.hmwSympathy.value": value });
   }
 
@@ -28,6 +30,7 @@ function sheetContext(actor, editable) {
   const attrs = actor.system.attributes;
   return {
     labels, editable, type,
+    sympathyMin: sympathyMin(actor),
     sympathy: attrs.hmwSympathy.value,
     tracks: tracks.map(track => {
       const limit = track.limit(type);
@@ -59,9 +62,9 @@ function bindResources(panel, app) {
     if (input.disabled || !app.isEditable || !canEdit(actor)) return;
     const { key, slot } = input.dataset;
     const value = input.type === "number" ? input.valueAsNumber : input.checked;
-    if (key === "hmwSympathy" && (!Number.isSafeInteger(value) || value < 0)) {
+    if (key === "hmwSympathy" && (!Number.isSafeInteger(value) || value < sympathyMin(actor))) {
       input.value = actor.system.attributes.hmwSympathy.value;
-      ui.notifications.warn(labels.InvalidSympathy);
+      ui.notifications.warn(sympathyMin(actor) < 0 ? labels.InvalidBeauty : labels.InvalidSympathy);
       return;
     }
     try {
@@ -78,21 +81,37 @@ function bindResources(panel, app) {
   });
 }
 
-// Настройки hide* в PbtA меняют весь мир. Здесь меняется только разметка
-// текущего листа. Кнопки и поля поправок сохраняют обработчики системы.
-function configureRollControls(wrapper) {
-  const panel = wrapper.querySelector('[data-tab="moves"] .sheet-resources');
-  if (!panel) return;
-  for (const cell of panel.querySelectorAll(":scope > :is(.cell--hold, .cell--roll-formula, .cell--roll-mode)")) {
-    cell.remove();
+// Меняем только разметку листа HMW. Старые поля PbtA и выбранные раньше
+// ходы остаются в документе вместе с пользовательскими изменениями.
+function configureMoves(wrapper, app, editable) {
+  const { actor } = app;
+  const tab = wrapper.querySelector('[data-tab="moves"].moves');
+  if (!tab) return;
+  const panel = tab.querySelector(".sheet-resources");
+  if (panel) {
+    for (const cell of panel.querySelectorAll(":scope > :is(.cell--hold, .cell--roll-formula, .cell--roll-mode, .cell--forward, .cell--ongoing)")) {
+      cell.remove();
+    }
+    if (!panel.childElementCount) panel.remove();
   }
-  if (!panel.childElementCount) return panel.remove();
-  for (const key of ["forward", "ongoing"]) {
-    const title = panel.querySelector(`.cell--${key} > .cell__title`);
-    if (!title) continue;
-    title.textContent = labels.Moves[key];
-    title.title = labels.Moves[key + "Hint"];
+  for (const row of tab.querySelectorAll(".item[data-item-id]")) {
+    const id = actor.items?.get(row.dataset.itemId)?.flags?.[MODULE_ID]?.moveId;
+    if (inactive(actor, id)) row.remove();
   }
+
+  const header = tab.querySelector(".cell--character > .cell__title > div");
+  const type = current(actor);
+  header?.querySelector(".hmw-choose")?.remove();
+  if (!header || !type || !editable || actor.isToken) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "hmw-choose";
+  button.textContent = isValid(type.id, selection(actor, type.id)) ? labels.MoveChoice.Change : labels.MoveChoice.Choose;
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    if (app.isEditable) chooseMoves(actor).catch(reportError);
+  });
+  header.prepend(button);
 }
 
 const renders = new WeakMap();
@@ -111,7 +130,7 @@ export async function renderCharacterSheet(app, html) {
   const renderId = Symbol();
   renders.set(app, renderId);
   const editable = canEdit(actor) && app.isEditable;
-  configureRollControls(wrapper);
+  configureMoves(wrapper, app, editable);
   bindSheetRolls(wrapper, app);
   if (editable) ensureMoves(actor).catch(reportGrantError);
   const context = sheetContext(actor, editable);
@@ -127,7 +146,11 @@ export async function renderCharacterSheet(app, html) {
   entry.textContent = context.type?.name ?? labels.CharacterWizard.Choose;
   entry.title = labels.CharacterWizard.Title;
   entry.addEventListener("click", () => {
-    if (app.isEditable) choose(actor).catch(reportError);
+    if (!app.isEditable) return;
+    choose(actor).then(saved => {
+      const id = current(actor)?.id;
+      if (saved && id && !isValid(id, selection(actor, id))) return chooseMoves(actor);
+    }).catch(reportError);
   });
 
   // Оставляем штатный селектор в DOM со всеми его обработчиками. Он работает с Item UUID.

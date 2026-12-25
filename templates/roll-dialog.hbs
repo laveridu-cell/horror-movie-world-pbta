@@ -1,12 +1,12 @@
 <section class="horror-movie-world-pbta hmw-roll-dialog">
   {{#if name}}<h3 class="hmw-title">{{name}}</h3>{{/if}}
-  {{#if fixed}}<p><strong>{{fixed}}</strong></p>{{else}}<p>{{text.Choose}}</p>{{/if}}
+  {{#if fixed}}<p><strong>{{fixed}}</strong></p>{{else}}<p>{{choose}}</p>{{/if}}
   {{#if itemMod}}<p>{{text.ItemModifier}} {{itemMod}}</p>{{/if}}
   <label class="hmw-modifier">{{text.Modifier}}
     <input type="number" step="1" value="0" name="modifier" required>
   </label>
   {{#each resources}}
-    <label class="hmw-modifier">{{label}} <input type="checkbox" name="{{key}}"></label>
+    <label class="hmw-modifier" {{#if hint}}title="{{hint}}"{{/if}}>{{label}} <input type="checkbox" name="{{key}}"></label>
   {{/each}}
   {{#if resources}}<p class="notes">{{text.Hint}}</p>{{/if}}
 </section>

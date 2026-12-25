@@ -13,8 +13,32 @@ function instructionText(html) {
   return fragment.textContent.trim();
 }
 
-export async function postResult({ actor, item, roll, stat, value, modifiers, base, result, reduced }) {
+// Исключения архетипа применяем к карточке конкретного броска.
+// Само описание предмета, отметки на листе и очки симпатии не меняются.
+function instructions(item, move, applied, result, upgrade) {
+  if (!item) return;
+  const replacement = applied.find(effect => effect.replace?.[result]);
+  const lines = [replacement?.replace[result] ?? instructionText(item.system.moveResults[result]?.value ?? "")];
+  for (const effect of applied) {
+    const notes = [];
+    if (effect === upgrade) notes.push(labels.Moves.Upgrade);
+    if (effect.note) notes.push(effect.note);
+    if (effect[result]) notes.push(effect[result]);
+    if (effect.extraQuestion) {
+      if (result === "failure") notes.push(...move.list.entries.map(entry => "• " + entry));
+      else notes.push(labels.Moves.Extra);
+    }
+    if (effect.questions && result !== "failure") {
+      notes.push(labels.Moves.Questions, ...effect.move.questions.map(entry => "• " + entry));
+    }
+    if (notes.length) lines.push(effect.move.name + " · " + notes.join("\n"));
+  }
+  return lines.join("\n");
+}
+
+export async function postResult({ actor, item, move, roll, stat, value, modifiers, base, result, reduced, applied = [], upgrade }) {
   const text = labels.Chat;
+  const reminder = applied.find(effect => effect.failureReminder)?.failureReminder ?? text.Sympathy;
   const content = await renderTemplate("chat-result.hbs", {
     title: item?.name,
     stat: labels.Stats[stat], value, modifiers,
@@ -23,8 +47,8 @@ export async function postResult({ actor, item, roll, stat, value, modifiers, ba
     total: roll.total, result, category: text[result],
     injury: reduced ? labels.Injury[stat] : null,
     explanation: base === "success" ? text.LowerSuccess : text.LowerPartial,
-    instructions: item && instructionText(item.system.moveResults[result]?.value ?? ""),
-    reminder: result === "failure" ? text.Sympathy : null,
+    instructions: instructions(item, move, applied, result, upgrade),
+    reminder: result === "failure" && move?.failureSympathy !== false ? reminder : null,
     text
   });
   const flags = { [MODULE_ID]: { stat, base, result } };

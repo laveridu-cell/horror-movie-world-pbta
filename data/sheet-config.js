@@ -37,7 +37,8 @@ export const sheetConfig = {
       },
       moveTypes: {
         basic: { label: labels.BasicMoves },
-        character: { label: labels.CharacterMoves }
+        character: { label: labels.CharacterMoves },
+        fate: { label: labels.FateMoves }
       },
       equipmentTypes: {}
     },

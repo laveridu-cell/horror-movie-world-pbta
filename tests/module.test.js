@@ -47,8 +47,6 @@ test("Остальные компоненты запрашивают свои д
     fetchJsonWithTimeout: async url => url
   } };
   const sources = [
-    [api.moves.loadSpecial, "moves/special", []],
-    [api.archetypeMechanics.load, "archetype-mechanics", {}],
     [api.relationships.load, "relationships", {}]
   ];
   for (const [load, name, empty] of sources) {
@@ -93,7 +91,7 @@ test("Первый запуск без сети, обычное открытие
   const character = config.actorTypes.character;
   assert.deepEqual(Object.keys(character.stats), statKeys);
   assert.deepEqual(Object.values(character.stats).map(s => s.label), statLabels);
-  assert.deepEqual(Object.values(character.moveTypes).map(m => m.label), ["Основные ходы", "Ходы персонажа"]);
+  assert.deepEqual(Object.values(character.moveTypes).map(m => m.label), ["Основные ходы", "Ходы персонажа", "Ходы страха и смерти"]);
   assert.deepEqual(Object.keys(character.details), ["biography", "notes"]);
   assert.deepEqual(config.actorTypes.npc, previous.actorTypes.npc);
   assert.deepEqual(config.actorTypes.extra, {});

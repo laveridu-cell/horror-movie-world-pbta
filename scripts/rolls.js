@@ -1,6 +1,7 @@
 import rules from "../data/rolls.json" with { type: "json" };
 import { labels, statKeys } from "../data/sheet-config.js";
 import { canEdit, renderTemplate } from "./resources.js";
+import { effectsFor, modifiers } from "./archetype-mechanics.js";
 import { definition } from "./moves.js";
 import { postResult } from "./chat.js";
 
@@ -21,19 +22,10 @@ function signed(value) {
   return value >= 0 ? `+${value}` : String(value);
 }
 
-async function ask(actor, item, keys, prompt) {
+async function ask(actor, item, keys, effects) {
   const text = labels.Moves;
-  const resources = [];
-  for (const key of ["forward", "ongoing"]) {
-    const value = actor.system.resources?.[key]?.value;
-    if (!value) continue;
-    const label = value < 0 ? text[key + "Penalty"] : text[key];
-    resources.push({ key, value, label: `${label} ${signed(value)}` });
-  }
+  const resources = modifiers(effects);
   const fixed = keys.length === 1;
-  if (fixed && !prompt && !resources.length) {
-    return { stat: keys[0], modifier: 0, selected: [] };
-  }
   const stats = keys.map(key => {
     const value = actor.system.stats[key].value;
     return { key, label: `${labels.Stats[key]} ${signed(value)}` };
@@ -41,7 +33,8 @@ async function ask(actor, item, keys, prompt) {
 
   const content = document.createElement("div");
   content.innerHTML = await renderTemplate("roll-dialog.hbs", {
-    text, name: item?.name, fixed: fixed ? stats[0].label : null,
+    text, name: item?.name, choose: effects.some(e => e.alternative) ? text.Clever : text.Choose,
+    fixed: fixed ? stats[0].label : null,
     itemMod: item?.system.rollMod ? signed(item.system.rollMod) : null, resources
   });
   const buttons = stats.map(({ key, label }) => ({
@@ -64,21 +57,27 @@ async function ask(actor, item, keys, prompt) {
 function moveTarget(actor, item) {
   const move = definition(item);
   if (!move?.rollType || item.actor !== actor) return;
-  return { keys: move.stats ?? [move.rollType], item };
+  const effects = effectsFor(actor, move.id);
+  const keys = move.stats ?? [move.rollType, ...effects.filter(e => e.alternative).map(e => e.alternative)];
+  return { keys, item, effects, move };
 }
 
-export async function rollMove(actor, item, { prompt = true } = {}) {
+export async function rollMove(actor, item) {
   const target = moveTarget(actor, item);
-  if (target) return check(actor, target, prompt);
+  if (target) return check(actor, target);
 }
 
 // HMW, с. 24 и 27. Любая проверка характеристики использует 2d6.
 // Сохранённые в PbtA формула, режим броска и Hold не участвуют.
-async function check(actor, { keys, item }, prompt) {
+async function check(actor, { keys, item, move, effects = [] }) {
   if (!canEdit(actor)) return;
-  const choice = await ask(actor, item, keys, prompt);
+  const choice = await ask(actor, item, keys, effects);
   if (!keys.includes(choice?.stat) || !canEdit(actor)) return;
-  if (item && actor.items.get(item.id) !== item) return;
+  if (item && (actor.items.get(item.id) !== item || definition(item) !== move)) return;
+  if (item) {
+    const current = effectsFor(actor, move.id);
+    if (effects.length !== current.length || effects.some((effect, i) => effect.move !== current[i].move)) return;
+  }
 
   const { stat, modifier, selected } = choice;
   const value = actor.system.stats[stat].value;
@@ -91,14 +90,18 @@ async function check(actor, { keys, item }, prompt) {
     .join("");
   const roll = new foundry.dice.Roll(formula);
   await roll.evaluate();
+  const applied = effects.filter(effect => !effect.condition || selected.some(r => r.key === effect.move.id));
+  const result = outcome(roll.total, actor, stat);
+  const upgrade = applied.find(effect => effect.upgrade && result.result === "partial");
+  if (upgrade) result.result = "success";
   return postResult({
-    actor, item, roll, stat, value: signed(value),
+    actor, item, move, roll, stat, value: signed(value), applied, upgrade,
     modifiers: [
       ...(itemMod ? [`${labels.Moves.ItemModifier} ${signed(itemMod)}`] : []),
       ...(modifier ? [`${labels.Moves.Modifier} ${signed(modifier)}`] : []),
       ...selected.map(r => r.label)
     ],
-    ...outcome(roll.total, actor, stat)
+    ...result
   });
 }
 
@@ -133,7 +136,7 @@ export function bindSheetRolls(wrapper, app) {
     event.preventDefault();
     event.stopPropagation();
     if (!app.isEditable) return;
-    check(app.actor, target, event.shiftKey).catch(error => {
+    check(app.actor, target).catch(error => {
       console.error(labels.Moves.RollError, error);
       ui.notifications.error(labels.Moves.RollError);
     });

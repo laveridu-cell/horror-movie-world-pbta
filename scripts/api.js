@@ -2,6 +2,7 @@ export * as sheetConfig from "./sheet-config.js";
 export * as characterWizard from "./character-wizard.js";
 export * as archetypes from "./archetypes.js";
 export * as moves from "./moves.js";
+export * as moveChoice from "./move-choice.js";
 export * as rolls from "./rolls.js";
 export * as chat from "./chat.js";
 export { health, fear } from "./tracks.js";

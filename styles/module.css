@@ -25,11 +25,6 @@
   --hmw-rule: #422f322e;
 }
 
-.horror-movie-world-pbta.hmw-character .sheet-resources :is(.cell--forward, .cell--ongoing) input {
-  padding-inline: 1.5rem;
-  text-align: center;
-}
-
 .horror-movie-world-pbta.hmw-character .sheet-playbook > :is(.view-playbook, .charplaybook, .advancement) {
   display: none;
 }
@@ -156,11 +151,6 @@
 }
 
 @container hmw (width < 45rem) {
-  .horror-movie-world-pbta.hmw-character .sheet-resources :is(.cell--forward, .cell--ongoing) .cell__title {
-    font-size: 1rem;
-    line-height: 1.2;
-  }
-
   .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list,
   .horror-movie-world-pbta .hmw-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -262,4 +252,65 @@
 .horror-movie-world-pbta .hmw-reminder {
   font-weight: bold;
   margin-bottom: 0;
+}
+
+.horror-movie-world-pbta.hmw-character .cell--character .hmw-choose {
+  width: auto;
+  height: auto;
+  margin-inline-end: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  background: var(--hmw-accent);
+  color: white;
+  border: none;
+  border-radius: 0.2rem;
+  cursor: pointer;
+}
+
+.horror-movie-world-pbta.hmw-move-choice {
+  overflow-y: auto;
+  max-height: 68vh;
+  padding-inline-end: 0.4rem;
+  line-height: 1.35;
+}
+
+.horror-movie-world-pbta.hmw-move-choice .hmw-option {
+  padding-block: 0.45rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.horror-movie-world-pbta.hmw-move-choice .hmw-move-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.6rem;
+}
+
+.horror-movie-world-pbta.hmw-move-choice .hmw-move-row details[open] {
+  grid-column: 1 / -1;
+}
+
+.horror-movie-world-pbta.hmw-move-choice .hmw-move-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.horror-movie-world-pbta.hmw-move-choice :is(p, details) {
+  margin: 0.2rem 0;
+  font-size: 0.9rem;
+}
+
+.horror-movie-world-pbta.hmw-move-choice summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-align: right;
+}
+
+.horror-movie-world-pbta.hmw-move-choice select {
+  display: block;
+  width: 100%;
+  margin-block: 0.3rem;
 }

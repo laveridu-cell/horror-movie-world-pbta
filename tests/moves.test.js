@@ -104,7 +104,9 @@ test("Повторные открытия, копия, правки и удал�
   items.splice(items.indexOf(move("brace")), 1);
   await api.archetypes.applySelection(actor, "child", 0);
   await render();
-  assert.equal(batches.length, 1);
+  await api.moves.ensureMoves(actor);
+  assert.equal(batches.length, 2);
+  assert.ok(move("fearchild") && move("deathchild"));
   assert.equal(move("attack").name, "Моё название");
   assert.ok(!move("brace"));
   const copy = setupMoves();
@@ -112,7 +114,7 @@ test("Повторные открытия, копия, правки и удал�
   structuredClone(items).forEach(copy.add);
   copy.create();
   await copy.render();
-  assert.equal(copy.items.length, 8);
+  assert.equal(copy.items.length, 10);
   assert.ok(!copy.move("brace"));
   assert.equal(copy.actor.writes.length, 0);
   assert.equal(copy.move("attack").name, "Моё название");
@@ -231,7 +233,7 @@ function rolling(dice = 10) {
   return { ...sheet, evaluated, messages, dialog };
 }
 
-test("На вкладке ходов HMW остаются штатные поля поправок и обе шкалы, настройки персонажа сохраняются", async () => {
+test("У HMW скрыта вся строка счётчиков, обе шкалы и данные PbtA сохраняются", async () => {
   for (const type of ["character", "npc"]) {
     const { actor, render, inputs } = setupSheet();
     actor.type = type;
@@ -252,17 +254,14 @@ test("На вкладке ходов HMW остаются штатные пол�
     const ongoing = panel.querySelector("input");
     await render();
     await render();
-    assert.equal(panel.children.length, type === "npc" ? 5 : 2);
-    assert.equal(panel.querySelector("button"), plus);
-    assert.equal(panel.querySelector("input"), ongoing);
     assert.equal(JSON.stringify(actor), before);
-    if (type === "character") {
-      assert.deepEqual([...panel.querySelectorAll("label")].map(label => label.textContent),
-        ["Временный козырь", "Постоянный козырь"]);
+    if (type === "npc") {
+      assert.equal(panel.children.length, 5);
+      assert.equal(panel.querySelector("button"), plus);
+      assert.equal(panel.querySelector("input"), ongoing);
+    } else {
       assert.equal(inputs("hmwTrump").length, 4);
       assert.equal(inputs("hmwChance").length, 4);
-      panel.replaceChildren();
-      await render();
       assert.equal(tab.querySelector(".sheet-resources"), null);
     }
   }
@@ -285,7 +284,7 @@ test("Прямая проверка Храбрости с Паникой даё�
   stats.querySelector("i").click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(native, 0);
-  assert.equal(dialog.calls.length, 0);
+  assert.equal(dialog.calls.length, 1);
   assert.equal(evaluated.length, 1);
   assert.equal(evaluated[0].formula, "2d6 + 1");
   assert.equal(messages.length, 1);
@@ -322,7 +321,7 @@ test("Проверки четырёх характеристик учитыва�
   app.isEditable = false;
   await click("body");
   assert.equal(native, 1);
-  assert.equal(dialog.calls.length, 0);
+  assert.equal(dialog.calls.length, 8);
   assert.equal(evaluated.length, 8);
   assert.equal(messages.length, 8);
   assert.equal(actor.writes.length, 0);
@@ -347,9 +346,9 @@ test("При выборе поправок для характеристики �
   button.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(dialog.calls.length, 2);
-  assert.equal(evaluated[0].formula, "2d6 - 1");
+  assert.equal(evaluated[0].formula, "2d6 + 1");
   assert.equal(messages.length, 1);
-  assert.match(messages[0].content, /Постоянный штраф -1/);
+  assert.match(messages[0].content, /Постоянный козырь \+1/);
   assert.equal(actor.writes.length, 0);
 });
 
@@ -421,8 +420,8 @@ test("Поправки учитываются один раз, пользова�
   dialog.modifier = 1;
   dialog.selected = ["forward", "ongoing"];
   await api.rolls.rollMove(actor, item);
-  assert.equal(evaluated[0].total, 10);
-  assert.equal(evaluated[0].formula, "2d6 + 2 + 1 + 1 + 1 - 1");
+  assert.equal(evaluated[0].total, 12);
+  assert.equal(evaluated[0].formula, "2d6 + 2 + 1 + 1 + 1 + 1");
   assert.match(messages[0].content, /&lt;b&gt;Своё название&lt;\/b&gt;/);
   assert.match(messages[0].content, /Мой &amp; ваш текст/);
   assert.doesNotMatch(messages[0].content, /onerror|<img/);
@@ -455,21 +454,21 @@ test("Штатные описания, два информационных хо�
   await render();
   await render();
   for (const icon of passthrough) icon.click();
-  assert.match(check.parentElement.title, /Shift/);
+  assert.match(check.parentElement.title, /Открыть проверку/);
   assert.ok(passthrough.every(icon => !icon.parentElement.title));
   assert.equal(native, 5);
   assert.equal(dialog.calls.length, 0);
   check.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(native, 5);
-  assert.equal(dialog.calls.length, 0);
+  assert.equal(dialog.calls.length, 1);
   assert.equal(evaluated.length, 1);
   assert.equal(messages.length, 1);
   assert.equal(messages[0].content.match(/class="dice-roll"/g).length, 1);
   dialog.modifier = -1;
   check.dispatchEvent(new document.defaultView.MouseEvent("click", { bubbles: true, shiftKey: true }));
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(dialog.calls.length, 1);
+  assert.equal(dialog.calls.length, 2);
   assert.equal(evaluated.length, 2);
   assert.equal(messages.length, 2);
   assert.equal(evaluated[1].formula, "2d6 - 1");
@@ -513,4 +512,263 @@ test("Отзыв прав и удаление предмета во время �
   };
   await api.rolls.rollMove(actor, item);
   assert.equal(evaluated.length + messages.length + actor.writes.length, 0);
+});
+
+test("У 10 архетипов 58 уникальных ходов, 20 ходов страха и смерти и 6 общих ходов страха", async () => {
+  const { actor, items, move, api, create } = setupMoves();
+  create();
+  const catalog = api.moves.loadSpecial();
+  const { eras } = api.archetypeMechanics.load();
+  assert.deepEqual(Object.keys(catalog), api.archetypes.load().map(type => type.id));
+  assert.deepEqual(Object.values(catalog).map(group => group.moves.length), [6, 5, 6, 6, 6, 6, 6, 6, 5, 6]);
+  assert.equal(eras.length, 6);
+  for (const [id, { moves }] of Object.entries(catalog)) {
+    await api.archetypes.applySelection(actor, id, 0);
+    await Promise.all([api.moves.ensureMoves(actor), api.moves.ensureMoves(actor)]);
+    for (const key of ["fear", "death"]) {
+      const item = move(key + id);
+      assert.equal(item.system.moveType, "fate");
+      assert.equal(item.system.rollType, "");
+      assert.match(item.name, /Ход (страха|смерти) · /);
+      assert.ok(item.system.description.length > 30);
+    }
+    const required = moves.filter(m => m.required).map(m => m.id);
+    assert.deepEqual(required, { survivor: ["years"], innocent: ["audience"], loner: ["talents"] }[id] ?? []);
+    assert.deepEqual(api.archetypeMechanics.activeMoves(actor).slice(2).map(m => m.id), required);
+    for (const [i, entry] of moves.entries()) {
+      if (entry.required) continue;
+      const picked = [entry.id, (moves[0] === entry ? moves[1] : moves[0]).id];
+      const borrowed = id === "loner" ? "fan" : picked.includes("secrets") ? "exorcise" : "";
+      await api.moveChoice.save(actor, id, { picked, borrowed, era: eras[i].id });
+      assert.equal(move(entry.id).name, entry.name);
+      assert.equal(move(entry.id).system.moveType, "character");
+      assert.ok(move("era" + eras[i].id).system.description.includes("страха"));
+    }
+  }
+  assert.equal(items.length, 8 + 58 + 20 + 6);
+  assert.equal(new Set(items.map(item => item.id)).size, items.length);
+  assert.ok(items.every(item => /^[A-Za-z0-9]{16}$/.test(item.id)));
+  assert.equal(items.filter(item => item.system.moveType === "character" && item.system.rollType).length, 10);
+});
+
+test("Нельзя обойти обязательный ход, получить лишний, чужой ход или выбрать неизвестную эру", async () => {
+  const { actor, api, items } = setupMoves();
+  for (const [id, picked, borrowed, era] of [
+    ["innocent", ["queen", "clever"]], ["nerd", ["fan", "fan"]], ["child", ["games"]],
+    ["nerd", ["lion", "fan", "getout"]], ["nerd", ["lion", "fan"], "pressure"],
+    ["nerd", ["lion", "fan"], "", "invalid"], ["professor", ["secrets", "created"], "fist"],
+    ["loner", ["talents", "cool"], "archives"], ["loner", ["talents", "friend"]],
+    ["survivor", ["years", "exorcise"]], ["professor", ["secrets", "created"]]
+  ]) {
+    actor.flags[scope] = { archetypeId: id };
+    await api.moveChoice.save(actor, id, { picked, borrowed, era });
+  }
+  await api.moveChoice.save(actor, "nerd", { picked: ["lion", "fan"] });
+  actor.isOwner = false;
+  await api.moveChoice.save(actor, "professor", { picked: ["secrets", "created"], borrowed: "faith" });
+  assert.equal(actor.writes.length + items.length, 0);
+});
+
+test("Одиночка выбирает один из 18 чужих ходов, Профессор с Тайными знаниями один из 6", async () => {
+  for (const [id, first, second, borrowed, count] of [
+    ["loner", "talents", "friend", "betray", 18],
+    ["professor", "secrets", "scientist", "exorcise", 6]
+  ]) {
+    const { actor, api, create, move, items, render } = setupMoves();
+    create();
+    const tab = document.querySelector(".moves");
+    tab.dataset.tab = "moves";
+    tab.innerHTML = '<div class="cell--character"><h2 class="cell__title"><div><button class="item-create"></button></div></h2></div>';
+    await api.archetypes.applySelection(actor, id, 0);
+    await api.moves.ensureMoves(actor);
+    await render();
+    await render();
+    assert.equal(tab.querySelectorAll(".hmw-choose").length, 1);
+    assert.ok(tab.querySelector(".item-create"));
+    const before = JSON.stringify(actor.system);
+    let cancel = true;
+    foundry.applications.api = { DialogV2: { wait: async options => {
+      const form = document.createElement("form");
+      document.body.append(form);
+      form.append(options.content);
+      form.insertAdjacentHTML("beforeend", '<button type="button" data-action="apply"></button>');
+      options.render(null, { element: form, setPosition() {} });
+      const apply = form.querySelector("button");
+      const source = form.querySelector("[data-source]");
+      const input = form.querySelector(`[value="${first}"]`);
+      assert.ok(apply.disabled);
+      if (id === "loner") assert.ok(input.checked && input.disabled);
+      else {
+        assert.ok(source.hidden);
+        input.click();
+      }
+      assert.equal(source.hidden, false);
+      form.querySelector(`[value="${second}"]`).click();
+      assert.equal(form.querySelectorAll('input[name="own"]:enabled:not(:checked)').length, 0);
+      assert.ok(apply.disabled);
+      const select = source.querySelector("select");
+      assert.equal(select.options.length, count + 1);
+      select.value = borrowed;
+      select.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
+      assert.ok(!apply.disabled);
+      const result = cancel ? "cancel" : options.buttons[0].callback(null, apply);
+      form.remove();
+      return result;
+    } } };
+    await api.moveChoice.chooseMoves(actor);
+    assert.ok(!move(borrowed));
+    cancel = false;
+    await api.moveChoice.chooseMoves(actor);
+    assert.equal(items.length, 13);
+    assert.ok(move(borrowed) && move(first) && move(second));
+    assert.equal(JSON.stringify(actor.system), before);
+  }
+});
+
+test("Смена выбора и архетипа сохраняет правки, ручное удаление и чужие предметы", async () => {
+  const { actor, items, api, create, move, render, add } = setupMoves();
+  create();
+  const custom = add({ _id: "custom", name: "Монолог", type: "move", system: {} });
+  await api.archetypes.applySelection(actor, "professor", 0);
+  const original = { picked: ["monologue", "secrets"], borrowed: "faith", era: "meta" };
+  await api.moveChoice.save(actor, "professor", original);
+  move("monologue").system.description = "Мой монолог";
+  items.splice(items.indexOf(move("faith")), 1);
+  await api.moveChoice.save(actor, "professor", { picked: ["stride", "created"] });
+  assert.equal(api.moves.definition(move("monologue")), undefined);
+  const tab = document.querySelector(".moves");
+  tab.dataset.tab = "moves";
+  tab.innerHTML = items.map(item => `<li class="item" data-item-id="${item.id}"></li>`).join("");
+  await render();
+  assert.equal(tab.querySelectorAll(".item").length, 8 + 1 + 4);
+  assert.ok(tab.querySelector(`[data-item-id="${custom.id}"]`));
+  await api.moveChoice.save(actor, "professor", original);
+  await api.archetypes.applySelection(actor, "nerd", 0);
+  await api.moves.ensureMoves(actor);
+  assert.equal(api.moves.definition(move("monologue")), undefined);
+  await api.archetypes.applySelection(actor, "professor", 0);
+  await api.moves.ensureMoves(actor);
+  assert.equal(api.moves.definition(move("monologue")).id, "monologue");
+  assert.equal(move("monologue").system.description, "Мой монолог");
+  assert.equal(items.filter(item => item.flags?.[scope]?.moveId === "monologue").length, 1);
+  assert.ok(!move("faith"));
+  assert.deepEqual(api.archetypeMechanics.effectsFor(actor, "brace"), []);
+});
+
+test("Десять особых проверок дают по одному исходу, Подлый ход отменяет очко симпатии", async () => {
+  for (const [total, result] of [[6, "failure"], [9, "partial"], [10, "success"]]) {
+    const { api, actor, move, messages, evaluated } = rolling(total);
+    const catalog = api.moves.loadSpecial();
+    for (const [id, { moves }] of Object.entries(catalog)) {
+      actor.flags[scope].archetypeId = id;
+      for (const entry of moves.filter(entry => entry.rollType)) {
+        const picked = [entry.id, moves.find(m => m.id !== entry.id).id];
+        await api.moveChoice.save(actor, id, { picked, borrowed: id === "loner" ? "lion" : "" });
+        const item = move(entry.id);
+        await api.rolls.rollMove(actor, item);
+        const message = messages.at(-1);
+        assert.equal(message.flags[scope].result, result);
+        assert.equal(message.flags[scope].moveId, entry.id);
+        assert.equal(message.flags[scope].stat, entry.rollType);
+        assert.ok(message.content.includes(entry.results[result]));
+        assert.equal(message.content.includes("hmw-reminder"), result === "failure" && entry.id !== "betray");
+        if (entry.list?.outcomes.includes(result)) assert.ok(entry.list.entries.every(s => message.content.includes(s)));
+      }
+    }
+    assert.equal(messages.length, 10);
+    assert.equal(evaluated.length, 10);
+  }
+});
+
+test("Исключения основных ходов применяются только для выбранных способностей и условий", async () => {
+  const { actor, messages, dialog, api, move, evaluated } = rolling(8);
+  const check = async (id, picked, basic, selected = []) => {
+    actor.flags[scope].archetypeId = id;
+    await api.moveChoice.save(actor, id, { picked });
+    dialog.selected = selected;
+    await api.rolls.rollMove(actor, move(basic));
+    return messages.at(-1).content;
+  };
+  assert.match(await check("nerd", ["fan", "lion"], "investigate"), /Фанат ужастиков.*\n• Кто следующим/);
+  assert.doesNotMatch(await check("nerd", ["virgin", "lion"], "investigate"), /Фанат ужастиков/);
+  assert.match(await check("child", ["openmind", "games"], "investigate"), /Частичный успех/);
+  assert.match(await check("child", ["openmind", "games"], "investigate", ["openmind"]), /Полный успех/);
+  assert.equal(evaluated.at(-1).formula, "2d6");
+  dialog.action = "brains";
+  actor.system.attributes.hmwInjuries.options.brains.value = true;
+  assert.match(await check("innocent", ["audience", "clever"], "attack"), /Шок снижает/);
+  assert.deepEqual(dialog.calls.at(-1).map(b => b.action), ["body", "brains", "cancel"]);
+  assert.match(await check("innocent", ["audience", "survive"], "improvise"), /задать 1 вопрос.*Как выбраться/s);
+  assert.doesNotMatch(await check("sheriff", ["ghosts", "gun"], "investigate"), /Отметь 1 пункт страха/);
+  dialog.modifier = -2;
+  assert.match(await check("innocent", ["audience", "queen"], "brace"), /2 очка симпатии за провал/);
+  assert.equal(messages.length, evaluated.length);
+});
+
+test("Красотка в беде допускает ручную отметку −1, выбор не меняет Обаяние и ресурсы", async () => {
+  const { actor, api, create, render, inputs } = setupMoves();
+  create();
+  await api.archetypes.applySelection(actor, "chick", 0);
+  await api.moveChoice.save(actor, "chick", { picked: ["beauty", "betray"] });
+  await render();
+  assert.equal(actor.system.stats.charm.value, 2);
+  assert.equal(actor.system.attributes.hmwSympathy.value, 0);
+  const [field] = inputs("hmwSympathy");
+  assert.equal(field.min, "-1");
+  field.value = -1;
+  field.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
+  assert.equal(actor.system.attributes.hmwSympathy.value, -1);
+  await api.moveChoice.save(actor, "chick", { picked: ["alpha", "betray"] });
+  await render();
+  assert.equal(inputs("hmwSympathy")[0].min, "0");
+  assert.equal(actor.system.attributes.hmwSympathy.value, -1);
+});
+
+test("Обновление старого листа Ботана и одновременный выбор владельца выдают ходы без дублей", async () => {
+  const { actor, gm, owner, api, create, items, move, batches } = setupMoves();
+  create();
+  actor.flags[scope].archetypeId = "nerd";
+  actor.system.attributes.hmwChance.options[2].value = true;
+  actor.system.resources = { forward: { value: 7 }, ongoing: { value: -2 } };
+  const before = JSON.stringify(actor.system);
+  game.user = owner;
+  await api.moves.ensureMoves(actor);
+  assert.equal(items.length, 8);
+  await api.moveChoice.save(actor, "nerd", { picked: ["fan", "lion"] });
+  const requests = actor.writes.filter(patch => patch[`flags.${scope}.movesRequest`]);
+  assert.equal(requests.length, 2);
+  game.user = gm;
+  await Promise.all(requests.map(changes => hooks.updateActor(actor, changes, {}, owner.id)));
+  assert.equal(batches.length, 1);
+  assert.equal(items.length, 12);
+  assert.ok(move("fearnerd") && move("deathnerd") && move("lion") && move("fan"));
+  await api.moves.ensureMoves(actor);
+  assert.equal(items.length, 12);
+  assert.equal(JSON.stringify(actor.system), before);
+});
+
+test("Смена архетипа и скрытые значения PbtA не дают лишних бросков и поправок", async () => {
+  const { actor, api, move, evaluated, messages } = rolling();
+  actor.system.resources = { forward: { value: 4 }, ongoing: { value: 3 } };
+  actor.system.attributes.hmwTrump.options[1].value = true;
+  actor.flags[scope].archetypeId = "sheriff";
+  await api.moveChoice.save(actor, "sheriff", { picked: ["gun", "pressure"] });
+  const wait = foundry.applications.api.DialogV2.wait;
+  foundry.applications.api.DialogV2.wait = async options => {
+    assert.equal(options.position.width, 400);
+    const ongoing = options.content.querySelector('input[name="ongoing"]');
+    assert.match(ongoing.closest("label").title, /Мужик со стволом/);
+    assert.equal(options.content.querySelectorAll("input:checked").length, 0);
+    return wait(options);
+  };
+  await api.rolls.rollMove(actor, move("attack"));
+  assert.equal(evaluated[0].formula, "2d6");
+  foundry.applications.api.DialogV2.wait = async () => {
+    actor.flags[scope].archetypeId = "nerd";
+    return { stat: "body", modifier: 0, selected: [] };
+  };
+  await api.rolls.rollMove(actor, move("pressure"));
+  assert.equal(messages.length, 1);
+  assert.equal(evaluated.length, 1);
+  assert.equal(actor.system.resources.ongoing.value, 3);
 });
