@@ -1,0 +1,8 @@
+.horror-movie-world-pbta .hmw-title {
+  margin-block: 0 0.5rem;
+  font-weight: 600;
+}
+
+.horror-movie-world-pbta.hmw-result {
+  overflow-wrap: anywhere;
+}

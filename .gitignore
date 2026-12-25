@@ -1,0 +1,26 @@
+/dist/
+/node_modules/
+/coverage/
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Исходные материалы не входят в проект.
+/sources/
+/references/
+/books/
+*.[pP][dD][fF]
+*.epub
+*.mobi
+*.fb2
+*.docx
+*.odt
+*.psd
+*.xcf
+*.zip
+*.7z
+*.rar

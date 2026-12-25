@@ -1,0 +1,16 @@
+{
+  "name": "horror-movie-world-pbta",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "fflate": "0.8.4",
+    "handlebars": "4.7.10"
+  }
+}
