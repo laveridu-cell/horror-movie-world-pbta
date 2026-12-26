@@ -11,6 +11,19 @@ export function current(actor) {
   return structuredClone(archetypes.find(type => type.id === actor.flags?.[MODULE_ID]?.archetypeId));
 }
 
+function portrait(type) {
+  return `modules/${MODULE_ID}/assets/portraits/${type.id}.png`;
+}
+
+// Подставляем только вместо заглушки Foundry или штатного портрета прежнего архетипа.
+export function defaultPortrait(actor, previous, type = previous) {
+  if (!type) return;
+  const placeholder = globalThis.foundry?.CONST?.DEFAULT_TOKEN ?? "icons/svg/mystery-man.svg";
+  if (!actor.img || actor.img === placeholder || (previous && actor.img === portrait(previous))) {
+    return portrait(type);
+  }
+}
+
 // Единственная запись при подтверждении. Мастер сможет использовать тот же метод.
 export function applySelection(actor, id, index) {
   if (!canEdit(actor)) return;
@@ -23,6 +36,8 @@ export function applySelection(actor, id, index) {
     "system.playbook.name": type.name,
     "system.playbook.slug": id
   };
+  const img = defaultPortrait(actor, previous, type);
+  if (img && img !== actor.img) changes.img = img;
   statKeys.forEach((key, i) => {
     changes[`system.stats.${key}.value`] = type.statSets[index][i];
   });

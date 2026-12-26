@@ -1,5 +1,5 @@
 import { labels, slots, statKeys } from "../data/sheet-config.js";
-import { current } from "./archetypes.js";
+import { current, defaultPortrait } from "./archetypes.js";
 import { choose } from "./character-wizard.js";
 import { chooseMoves } from "./move-choice.js";
 import { bindDetails, renderDetails } from "./character-details.js";
@@ -154,6 +154,15 @@ export async function renderCharacterSheet(app, html) {
 
   wrapper.classList.add("horror-movie-world-pbta", "hmw-character");
   wrapper.closest(".window-app")?.classList.add("horror-movie-world-pbta", "hmw-window");
+  const photo = stats.querySelector(".cell--image .profile-img");
+  if (photo && (!photo.srcset || photo.classList.contains("hmw-portrait"))) {
+    const portrait = defaultPortrait(actor, context.type);
+    // У старых героев сохраняем исходный src для штатного редактора и формы PbtA.
+    if (portrait && portrait !== actor.img) photo.srcset = portrait;
+    else photo.removeAttribute("srcset");
+    photo.classList.toggle("hmw-portrait", !!portrait);
+  }
+
   const entry = document.createElement("button");
   entry.type = "button";
   entry.className = "hmw-entry";

@@ -1,3 +1,19 @@
+/* Шрифт ограничен названиями ходов. Собственное имя не меняет Roboto Condensed в PbtA. */
+@font-face {
+  font-family: "HMW Roboto Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/roboto-condensed-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "HMW Roboto Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/roboto-condensed-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 .horror-movie-world-pbta .hmw-title {
   margin-block: 0 0.5rem;
   font-weight: 600;
@@ -47,23 +63,52 @@
 
 .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes {
   display: grid;
-  grid-template-columns: min(26cqi, 13.5rem) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.35rem 0.75rem;
 }
 
 .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--image {
   grid-row: 1 / 3;
-  width: 100%;
+  position: relative;
+  width: auto;
+  aspect-ratio: 3 / 4;
+  max-width: 28cqi;
+  justify-self: start;
   margin: 0;
-  align-self: center;
+  align-self: stretch;
 }
 
+/* Высоту рамки задаёт соседний блок, независимо от размеров загруженного файла. */
 .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .profile-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-height: none;
-  aspect-ratio: 1;
   object-fit: cover;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .profile-img.hmw-portrait {
+  object-fit: contain;
+  background: white;
+}
+
+.horror-movie-world-pbta.hmw-character .moves[data-tab="moves"] .cell--moves .item-name {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.horror-movie-world-pbta.hmw-character .moves[data-tab="moves"] .cell--moves .item-meta {
+  flex: 0 1 auto;
+}
+
+.horror-movie-world-pbta.hmw-character .moves[data-tab="moves"] .cell--moves .item-name > .item-label {
+  font-family: "HMW Roboto Condensed", "Roboto Condensed", sans-serif;
+  font-size: var(--font-size-18, 18px);
+  font-weight: 600;
+  text-transform: none;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list {
@@ -208,12 +253,12 @@
 }
 
 @container hmw (width < 47rem) {
-  .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes {
-    grid-template-columns: 8rem minmax(0, 1fr);
-  }
-
   .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--image {
     grid-row: 1;
+  }
+
+  .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .horror-movie-world-pbta .hmw-resources {
@@ -221,14 +266,7 @@
   }
 }
 
-@container hmw (37rem <= width < 42rem) {
-  .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stat .cell__title {
-    font-size: 0.875rem;
-  }
-}
-
 @container hmw (width < 37rem) {
-  .horror-movie-world-pbta.hmw-character .sheet-top .cell--stats .stats-list,
   .horror-movie-world-pbta .hmw-injuries,
   .horror-movie-world-pbta .hmw-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -243,10 +281,6 @@
 }
 
 @container hmw (width < 27rem) {
-  .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes {
-    grid-template-columns: 28cqi minmax(0, 1fr);
-  }
-
   .horror-movie-world-pbta .hmw-adjustments {
     font-size: 0.8rem;
   }

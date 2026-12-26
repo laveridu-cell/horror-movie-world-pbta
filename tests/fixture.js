@@ -18,6 +18,8 @@ const allowedPaths = [
   /^data\/sheet-config\.js$/,
   /^scripts\/[\w-]+\.js$/,
   /^styles\/[\w-]+\.css$/,
+  /^assets\/portraits\/[a-z]+\.png$/,
+  /^assets\/fonts\/(?:roboto-condensed-(?:cyrillic|latin)-wght-normal\.woff2|OFL\.txt)$/,
   /^templates\/[\w-]+\.hbs$/,
   /^(?:lang|data)\/(?:[\w-]+\/)*[\w-]+\.json$/
 ];

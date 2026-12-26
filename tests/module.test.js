@@ -58,6 +58,76 @@ test("Диалог архетипов использует русские стр
   assert.ok(wizard.includes(`class="${metadata.id} `));
 });
 
+test("В ZIP есть десять вертикальных портретов, обе части шрифта и его лицензия", () => {
+  const { api } = initialize();
+  const portraits = Object.keys(files).filter(path => path.startsWith("assets/portraits/"));
+  assert.equal(portraits.length, 10);
+  for (const { id } of api.archetypes.load()) {
+    const png = Buffer.from(files[`assets/portraits/${id}.png`]);
+    assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a");
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [684, 912]);
+  }
+  const css = read("styles/module.css");
+  for (const alphabet of ["cyrillic", "latin"]) {
+    const path = `assets/fonts/roboto-condensed-${alphabet}-wght-normal.woff2`;
+    assert.ok(css.includes(`../${path}`));
+    assert.equal(Buffer.from(files[path]).toString("ascii", 0, 4), "wOF2");
+  }
+  assert.match(read("assets/fonts/OFL.txt"), /SIL OPEN FONT LICENSE Version 1.1/);
+});
+
+test("Выбор архетипа меняет штатный портрет, сохраняя свой рисунок и настройки токена", async () => {
+  const { api } = initialize();
+  const actor = makeActor(api);
+  const base = `modules/${metadata.id}/assets/portraits/`;
+  actor.img = "icons/svg/mystery-man.svg";
+  actor.prototypeToken = { texture: { src: "worlds/film/token.webp" } };
+  for (const type of api.archetypes.load()) {
+    await api.archetypes.applySelection(actor, type.id, 0);
+    assert.equal(actor.img, base + type.id + ".png");
+  }
+  assert.equal(actor.writes.length, 10);
+  actor.img = "worlds/film/Хана.webp";
+  await api.archetypes.applySelection(actor, "innocent", 1);
+  assert.equal(actor.img, "worlds/film/Хана.webp");
+  assert.ok(!Object.hasOwn(actor.writes.at(-1), "img"));
+  assert.equal(actor.prototypeToken.texture.src, "worlds/film/token.webp");
+  const other = makeActor(api);
+  other.img = "worlds/film/portrait.png";
+  await api.archetypes.applySelection(other, "child", 0);
+  assert.equal(other.img, "worlds/film/portrait.png");
+});
+
+test("Портрет старого персонажа показывается без записи в документ и без замены редактора", async () => {
+  const { actor, render } = setupSheet(false);
+  const img = document.createElement("img");
+  img.className = "profile-img";
+  img.dataset.edit = "img";
+  const cell = document.createElement("div");
+  cell.className = "cell--image";
+  cell.append(img);
+  document.querySelector(".sheet-attributes").append(cell);
+  actor.img = img.src = "icons/svg/mystery-man.svg";
+  await render();
+  assert.equal(img.srcset, "");
+  actor.flags[metadata.id] = { archetypeId: "survivor" };
+  await render();
+  await render();
+  assert.equal(img.srcset, `modules/${metadata.id}/assets/portraits/survivor.png`);
+  assert.equal(img.getAttribute("src"), actor.img);
+  assert.ok(img.classList.contains("hmw-portrait"));
+  assert.equal(document.querySelector('[data-edit="img"]'), img);
+  actor.img = img.src = "worlds/film/custom.jpg";
+  await render();
+  assert.equal(img.srcset, "");
+  assert.ok(!img.classList.contains("hmw-portrait"));
+  assert.equal(img.getAttribute("src"), "worlds/film/custom.jpg");
+  img.srcset = "worlds/film/custom-2x.jpg 2x";
+  await render();
+  assert.equal(img.srcset, "worlds/film/custom-2x.jpg 2x");
+  assert.equal(actor.writes.length, 0);
+});
+
 const statKeys = ["body", "courage", "charm", "brains"];
 const statLabels = ["Тело", "Храбрость", "Обаяние", "Мозги"];
 
