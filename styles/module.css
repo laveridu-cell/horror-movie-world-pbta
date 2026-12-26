@@ -628,13 +628,13 @@
   display: none;
 }
 
-/* Сохраняем штатные поля имени и изображения. Прежние данные доступны под листом. */
+/* На листе угрозы оставляем штатные имя и портрет. Поля NPC остаются в документе. */
 .horror-movie-world-pbta.hmw-threat {
   container: hmw-threat / inline-size;
   overflow-wrap: anywhere;
 }
 
-.horror-movie-world-pbta.hmw-threat:has(.hmw-native:not([open])) > :is(.sheet-top, .sheet-bottom) {
+.horror-movie-world-pbta.hmw-threat > :is(.sheet-top, .sheet-bottom) {
   display: none;
 }
 
@@ -756,11 +756,7 @@
   white-space: pre-wrap;
 }
 
-.horror-movie-world-pbta.hmw-threat .hmw-native {
-  margin-block: 0.85rem;
-}
-
-.horror-movie-world-pbta:is(.hmw-threat, .hmw-threat-editor) summary {
+.horror-movie-world-pbta.hmw-threat-editor summary {
   font-weight: bold;
   cursor: pointer;
 }

@@ -26,8 +26,10 @@ function setupThreat() {
       element.append(options.content);
       element.insertAdjacentHTML("beforeend", '<button data-action="apply"></button>');
       options.render(null, { element, setPosition() {} });
-      finish = async (apply = true) => {
-        resolve(apply ? options.buttons[0].callback() : "cancel");
+      finish = async (apply = true, lock = true) => {
+        const button = element.querySelector("[data-action=apply]");
+        if (lock) button.disabled = true;
+        resolve(apply ? options.buttons[0].callback(null, button) : "cancel");
         await tick();
       };
     }) } };
@@ -44,6 +46,76 @@ function setupThreat() {
   }
   return { actor, app, wrapper, render, saved, edit };
 }
+
+test("Люди → Стрёмные местные сохраняются, даже если на время отправки заблокирована кнопка", async () => {
+  const { actor, wrapper, render, saved, edit } = setupThreat();
+  await render();
+  const form = await edit();
+  form.set("category", "people");
+  form.set("type", "locals");
+  assert.ok(!form.apply.disabled);
+  const moves = form.field("moves").value.split("\n");
+  assert.equal(moves.length, 6);
+  await form.finish();
+  assert.equal(actor.writes.length, 1);
+  assert.equal(saved().type, "locals");
+  assert.deepEqual(saved().variants.locals.moves, moves);
+  assert.equal(wrapper.querySelector(".hmw-kind strong").textContent, "Стрёмные местные");
+  assert.match(wrapper.querySelector(".hmw-impulse").textContent, /Выводить из себя/);
+  assert.deepEqual([...wrapper.querySelectorAll(".hmw-threat-moves li")].map(li => li.textContent), moves);
+  await render();
+  assert.equal(wrapper.querySelectorAll(".hmw-threat-moves li").length, 6);
+  assert.equal(wrapper.querySelector(".hmw-native"), null);
+  assert.equal(wrapper.querySelector("[name=legacy]").value, "3");
+});
+
+test("Без повторного вызова хука от PbtA лист сразу показывает сохранённый тип и ручные правки", async () => {
+  const { actor, wrapper, render, edit } = setupThreat();
+  await render();
+  const form = await edit();
+  form.set("category", "place");
+  form.set("type", "roads");
+  form.set("moves", "Один ход");
+  await form.finish(true, false);
+  assert.equal(actor.writes.length, 1);
+  assert.equal(wrapper.querySelector(".hmw-kind strong")?.textContent, "Дороги");
+  assert.equal(wrapper.querySelector(".hmw-threat-moves li").textContent, "Один ход");
+  const second = await edit();
+  second.set("moves", "Другое описание");
+  await second.finish();
+  assert.equal(wrapper.querySelectorAll(".hmw-threat-moves li").length, 1);
+  assert.equal(wrapper.querySelector(".hmw-threat-moves li").textContent, "Другое описание");
+});
+
+test("Принудительная отправка формы без типа или имени не сохраняет пустую угрозу", async () => {
+  const { actor, render, edit } = setupThreat();
+  await render();
+  const first = await edit();
+  first.set("category", "people");
+  await first.finish();
+  const second = await edit();
+  second.set("category", "custom");
+  second.set("categoryName", "Категория");
+  second.set("typeName", "   ");
+  await second.finish();
+  assert.equal(actor.writes.length, 0);
+});
+
+test("Если запись отклонена, лист не показывает несохранённую угрозу и сообщает об ошибке", async t => {
+  const { actor, wrapper, render, edit } = setupThreat();
+  await render();
+  const form = await edit();
+  form.set("category", "people");
+  form.set("type", "locals");
+  actor.update = async () => undefined;
+  t.mock.method(console, "error", () => {});
+  const error = t.mock.fn();
+  ui.notifications.error = error;
+  await form.finish();
+  assert.equal(error.mock.callCount(), 1);
+  assert.match(error.mock.calls[0].arguments[0], /сохранить угрозу/);
+  assert.equal(wrapper.querySelector(".hmw-kind"), null);
+});
 
 test("Все 19 типов угроз заполняют импульс и ходы, отмена не затрагивает старый лист", async () => {
   const { actor, wrapper, render, edit } = setupThreat();
@@ -131,9 +203,8 @@ test("Своя категория и тип с нуля, редактируем�
   assert.ok(!apply.disabled);
   await finish();
   await render();
-  wrapper.querySelector(".hmw-native").open = true;
   await render();
-  assert.ok(wrapper.querySelector(".hmw-native").open);
+  assert.equal(wrapper.querySelector(".hmw-native"), null);
   assert.equal(wrapper.querySelectorAll(".hmw-threat-body").length, 1);
   assert.equal(wrapper.querySelector(".hmw-kind strong").textContent, "<img src=x>");
   assert.equal(wrapper.querySelectorAll(".hmw-threat-body img, .hmw-kind img, script").length, 0);

@@ -42,26 +42,46 @@ function preset(category, type) {
   };
 }
 
+function readVariant(form) {
+  const value = key => form.elements.namedItem(key).value.trim();
+  return {
+    categoryName: value("categoryName"), typeName: value("typeName"),
+    impulse: value("impulse"), moves: value("moves").split("\n").map(line => line.trim()).filter(Boolean)
+  };
+}
+
+// Во время отправки DialogV2 может заблокировать кнопку. Проверяем сами поля.
+function selection(form) {
+  const category = form.elements.namedItem("category").value;
+  const type = form.elements.namedItem("type").value;
+  const base = preset(category, type);
+  if (!base) return;
+  const variant = readVariant(form);
+  if (!variant.categoryName || !variant.typeName) return;
+  return { category, type, key: base.key, variant };
+}
+
+function readThreat(form) {
+  const selected = selection(form);
+  if (!selected) return;
+  return {
+    ...selected,
+    fields: Object.fromEntries(Object.keys(fields).map(key => [key, form.elements.namedItem(key).value]))
+  };
+}
+
 function bindEditor(dialog, saved) {
   const root = dialog.element.querySelector(".hmw-threat-editor");
-  const field = key => root.querySelector(`[name="${key}"]`);
+  const form = root.closest("form");
+  const field = key => form.elements.namedItem(key);
   const category = field("category");
   const type = field("type");
   const apply = dialog.element.querySelector('[data-action="apply"]');
   const drafts = new Map();
   let active;
 
-  function readVariant() {
-    return {
-      categoryName: field("categoryName").value.trim(),
-      typeName: field("typeName").value.trim(),
-      impulse: field("impulse").value.trim(),
-      moves: field("moves").value.split("\n").map(line => line.trim()).filter(Boolean)
-    };
-  }
-
   function validate() {
-    apply.disabled = !active || !field("categoryName").value.trim() || !field("typeName").value.trim();
+    apply.disabled = !selection(form);
   }
 
   function refreshTypes(selected) {
@@ -79,7 +99,7 @@ function bindEditor(dialog, saved) {
   }
 
   function refresh() {
-    const last = active && readVariant();
+    const last = active && readVariant(form);
     if (active) drafts.set(active.key, last);
     active = preset(category.value, type.value);
     const custom = type.value === "custom";
@@ -104,13 +124,6 @@ function bindEditor(dialog, saved) {
   type.onchange = refresh;
   root.oninput = validate;
   root.querySelector("details").ontoggle = () => dialog.setPosition({ height: "auto" });
-  return () => {
-    if (apply.disabled || !active) return;
-    return {
-      category: category.value, type: type.value, key: active.key, variant: readVariant(),
-      fields: Object.fromEntries(Object.keys(fields).map(key => [key, field(key).value]))
-    };
-  };
 }
 
 async function edit(app) {
@@ -121,18 +134,20 @@ async function edit(app) {
   content.innerHTML = await renderTemplate("threat-editor.hbs", {
     text, categories, fields: values, expanded: values.some(field => field.value)
   });
-  let readForm;
   const result = await foundry.applications.api.DialogV2.wait({
     window: { title: `${text.Title} · ${app.actor.name}` },
     position: { width: 580 }, modal: true, rejectClose: false, content,
-    render: (_event, dialog) => { readForm = bindEditor(dialog, saved); },
+    render: (_event, dialog) => bindEditor(dialog, saved),
     buttons: [
-      { action: "apply", label: text.Save, default: true, callback: () => readForm() },
+      { action: "apply", label: text.Save, default: true, callback: (_event, button) => readThreat(button.form) },
       { action: "cancel", label: text.Cancel }
     ]
   });
   if (!result?.variant || !editable(app)) return;
-  if (JSON.stringify(read(app.actor)) !== JSON.stringify(saved)) return ui.notifications.warn(text.Stale);
+  if (JSON.stringify(read(app.actor)) !== JSON.stringify(saved)) {
+    ui.notifications.warn(text.Stale);
+    return;
+  }
   const path = `flags.${MODULE_ID}.threat`;
   await app.actor.update({
     [path + ".category"]: result.category,
@@ -140,6 +155,11 @@ async function edit(app) {
     [path + ".variants." + result.key]: result.variant,
     ...Object.fromEntries(Object.entries(result.fields).map(([key, value]) => [path + "." + key, value]))
   });
+  const stored = read(app.actor);
+  if (stored.category !== result.category || stored.type !== result.type || !stored.variants?.[result.key]) {
+    throw new Error(text.SaveError);
+  }
+  return true;
 }
 
 export async function renderThreatSheet(app, html) {
@@ -156,7 +176,7 @@ export async function renderThreatSheet(app, html) {
   const fragment = document.createElement("template");
   fragment.innerHTML = await renderTemplate("threat.hbs", {
     text, editable: editable(app), fields: details(saved),
-    variant: saved.variants?.[base?.key] ?? base, open: wrapper.querySelector(".hmw-native")?.open
+    variant: saved.variants?.[base?.key] ?? base
   });
   if (renders.get(app) !== id || !eligible(app)) return;
   wrapper.classList.add(MODULE_ID, "hmw-threat");
@@ -165,8 +185,14 @@ export async function renderThreatSheet(app, html) {
   wrapper.querySelector(".hmw-threat-body")?.remove();
   row.append(fragment.content.querySelector(".hmw-threat-summary"));
   header.after(fragment.content);
-  row.querySelector(".hmw-edit-threat")?.addEventListener("click", () => edit(app).catch(error => {
-    console.error(labels.SaveError, error);
-    ui.notifications.error(labels.SaveError);
-  }));
+  row.querySelector(".hmw-edit-threat")?.addEventListener("click", async () => {
+    try {
+      const changed = await edit(app);
+      // Если система уже обновила лист, второй раз его не перестраиваем.
+      if (changed && wrapper.isConnected && renders.get(app) === id) await renderThreatSheet(app, html);
+    } catch (error) {
+      console.error(text.SaveError, error);
+      ui.notifications.error(text.SaveError);
+    }
+  });
 }
