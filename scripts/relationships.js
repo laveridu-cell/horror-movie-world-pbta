@@ -1,7 +1,7 @@
 import rules from "../data/relationships.json" with { type: "json" };
 import { labels } from "../data/sheet-config.js";
 import { current } from "./archetypes.js";
-import { canEdit, MODULE_ID } from "./resources.js";
+import { canEdit, inOrder, MODULE_ID } from "./resources.js";
 
 export const load = () => structuredClone(rules);
 export const reward = rules.reward;
@@ -14,7 +14,7 @@ function entries(actor, type) {
   return actor.flags?.[MODULE_ID]?.relationships?.[type] ?? {};
 }
 
-function targets(actor) {
+export function targets(actor) {
   return (game.actors?.contents ?? []).filter(other => other.type === "character" && other.visible
     && other.id !== actor.id && !other.pack && !other.isToken);
 }
@@ -35,7 +35,8 @@ export function list(actor) {
     .filter(([key, row]) => validKey(key) && row && !row.hidden)
     .map(([key, row]) => ({
       key, name: row.actorId ? visible.get(row.actorId) ?? text.Unavailable : row.name,
-      prompt: row.prompt, description: rules.prompts[type][row.prompt],
+      prompt: row.prompt, custom: row.prompt === "custom" ? row.custom : "",
+      description: row.prompt === "custom" ? row.custom : rules.prompts[type][row.prompt],
       notes: row.notes, played: !!row.played
     }));
 }
@@ -54,12 +55,15 @@ export function choices(actor, type, key) {
   const prompts = Object.entries(rules.prompts[type]).map(([id, description]) => ({
     id, description, selected: previous?.prompt === id
   }));
-  return { previous, people, prompts, text };
+  return { previous, people, prompts, text, custom: previous?.prompt === "custom" };
 }
 
 // Ключ связи опирается на ID героя. Имена, введённые вручную, не попадают в путь флага.
-export async function save(actor, type, { key, actorId, name = "", prompt, notes = "", alreadyPlayed = false }) {
-  if (!canEdit(actor) || !type || type !== current(actor)?.id || !Object.hasOwn(rules.prompts[type], prompt)) return;
+export async function save(actor, type, { key, actorId, name = "", prompt, custom = "", notes = "", alreadyPlayed = false }) {
+  if (!canEdit(actor) || !type || type !== current(actor)?.id) return;
+  if (prompt === "custom") {
+    if (typeof custom !== "string" || !custom.trim()) return;
+  } else if (!Object.hasOwn(rules.prompts[type], prompt)) return;
   if (typeof notes !== "string" || typeof name !== "string" || typeof alreadyPlayed !== "boolean") return;
   const rows = entries(actor, type);
   const editing = !!key;
@@ -86,6 +90,7 @@ export async function save(actor, type, { key, actorId, name = "", prompt, notes
   const changes = {
     [`${base}.prompt`]: prompt, [`${base}.notes`]: notes.trim(), [`${base}.hidden`]: false
   };
+  changes[`${base}.custom`] = prompt === "custom" ? custom.trim() : "";
   if (!editing) {
     changes[`${base}.actorId`] = actorId || "";
     changes[`${base}.name`] = name;
@@ -102,13 +107,11 @@ export async function hide(actor, type, key) {
   return true;
 }
 
-const pending = new WeakMap();
-
 // Два быстрых нажатия на одном листе обрабатываются последовательно.
 // Запись отметки и награды выполняется только на текущем персонаже одним обновлением.
 export async function play(actor, type, key) {
   if (!validKey(key)) return;
-  const operation = Promise.resolve(pending.get(actor)).catch(() => {}).then(async () => {
+  return inOrder(actor, async () => {
     if (!canEdit(actor) || !type || current(actor)?.id !== type) return;
     const row = entries(actor, type)[key];
     if (!row || row.hidden || row.played) return;
@@ -120,10 +123,4 @@ export async function play(actor, type, key) {
     });
     return true;
   });
-  pending.set(actor, operation);
-  try {
-    return await operation;
-  } finally {
-    if (pending.get(actor) === operation) pending.delete(actor);
-  }
 }

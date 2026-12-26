@@ -18,3 +18,17 @@ export function isCharacter(actor) {
 export function canEdit(actor) {
   return isCharacter(actor) && actor.isOwner && !actor.pack;
 }
+
+// Записи одного клиента на одном листе выполняем по очереди. В частности,
+// два быстрых броска не должны оба получить разовую поправку.
+const pending = new WeakMap();
+
+export async function inOrder(actor, task) {
+  const operation = Promise.resolve(pending.get(actor)).catch(() => {}).then(task);
+  pending.set(actor, operation);
+  try {
+    return await operation;
+  } finally {
+    if (pending.get(actor) === operation) pending.delete(actor);
+  }
+}

@@ -77,7 +77,9 @@ function bondDialog(actor, type, key) {
       const target = root.querySelector("select");
       if (target) root.querySelector("[data-manual]").hidden = target.value !== "manual";
       const chosen = target && target.value !== "manual" ? target.value : root.querySelector("[name=person]")?.value.trim();
-      return (key || chosen) && root.querySelector("[name=prompt]:checked");
+      const prompt = root.querySelector("[name=prompt]:checked")?.value;
+      root.querySelector("[data-custom]").hidden = prompt !== "custom";
+      return (key || chosen) && prompt && (prompt !== "custom" || root.querySelector("[name=custom]").value.trim());
     },
     read(root) {
       const target = root.querySelector("select")?.value ?? "manual";
@@ -85,7 +87,8 @@ function bondDialog(actor, type, key) {
         key, actorId: target === "manual" ? "" : target,
         name: root.querySelector("[name=person]")?.value,
         prompt: root.querySelector("[name=prompt]:checked")?.value,
-        notes: root.querySelector("textarea").value,
+        custom: root.querySelector("[name=custom]").value,
+        notes: root.querySelector("[name=notes]").value,
         alreadyPlayed: root.querySelector("[name=accounted]")?.checked ?? false
       };
     }

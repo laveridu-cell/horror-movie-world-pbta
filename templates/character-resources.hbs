@@ -27,4 +27,15 @@
       </label>
     {{/each}}
   </div>
+  <div class="hmw-adjustments">
+    {{#each adjustments}}
+      <div role="group" aria-label="{{title}}">
+        <span>{{title}}</span>
+        {{#each buttons}}
+          <button type="button" data-adjustment="{{id}}" aria-pressed="{{active}}" title="{{hint}}"
+            {{#unless @root.editable}}disabled{{/unless}}>{{label}}</button>
+        {{/each}}
+      </div>
+    {{/each}}
+  </div>
 </section>

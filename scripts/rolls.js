@@ -1,7 +1,9 @@
 import rules from "../data/rolls.json" with { type: "json" };
 import { labels, statKeys } from "../data/sheet-config.js";
-import { canEdit, renderTemplate } from "./resources.js";
-import { effectsFor, modifiers } from "./archetype-mechanics.js";
+import { canEdit, inOrder, renderTemplate } from "./resources.js";
+import { active, consume } from "./adjustments.js";
+import { targets } from "./relationships.js";
+import { effectsFor, conditions } from "./archetype-mechanics.js";
 import { definition } from "./moves.js";
 import { postResult } from "./chat.js";
 
@@ -22,9 +24,15 @@ function signed(value) {
   return value >= 0 ? `+${value}` : String(value);
 }
 
-async function ask(actor, item, keys, effects) {
+async function ask(actor, item, keys, effects, help) {
   const text = labels.Moves;
-  const resources = modifiers(effects);
+  const options = conditions(effects);
+  const people = help ? targets(actor).map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "ru")) : [];
+  if (help && !people.length) {
+    ui.notifications.warn(text.NoTarget);
+    return;
+  }
   const fixed = keys.length === 1;
   const stats = keys.map(key => {
     const value = actor.system.stats[key].value;
@@ -33,9 +41,10 @@ async function ask(actor, item, keys, effects) {
 
   const content = document.createElement("div");
   content.innerHTML = await renderTemplate("roll-dialog.hbs", {
-    text, name: item?.name, choose: effects.some(e => e.alternative) ? text.Clever : text.Choose,
+    text, name: item?.name, targets: people, conditions: options,
+    selectTarget: people.length > 1 ? labels.Details.Select : null,
     fixed: fixed ? stats[0].label : null,
-    itemMod: item?.system.rollMod ? signed(item.system.rollMod) : null, resources
+    itemMod: item?.system.rollMod ? signed(item.system.rollMod) : null
   });
   const buttons = stats.map(({ key, label }) => ({
     action: key, label: fixed ? text.Roll : label, default: fixed,
@@ -43,21 +52,28 @@ async function ask(actor, item, keys, effects) {
       const fields = button.form.elements;
       const modifier = fields.namedItem("modifier").valueAsNumber;
       if (!Number.isSafeInteger(modifier)) return null;
-      const selected = resources.filter(resource => fields.namedItem(resource.key).checked);
-      return { stat: key, modifier, selected };
+      const selected = options.filter(option => fields.namedItem(option.key).checked);
+      return { stat: key, modifier, selected, targetId: fields.namedItem("target")?.value };
     }
   }));
   buttons.push({ action: "cancel", label: text.Cancel });
   return foundry.applications.api.DialogV2.wait({
     window: { title: text.Title }, position: { width: 400 },
-    content, buttons, modal: true, rejectClose: false
+    content, buttons, modal: true, rejectClose: false,
+    render: (_event, dialog) => {
+      if (people.length < 2) return;
+      const select = dialog.element.querySelector('select[name="target"]');
+      const roll = dialog.element.querySelector(`button[data-action="${keys[0]}"]`);
+      roll.disabled = true;
+      select.onchange = () => { roll.disabled = !select.value; };
+    }
   });
 }
 
 function moveTarget(actor, item) {
   const move = definition(item);
   if (!move?.rollType || item.actor !== actor) return;
-  const effects = effectsFor(actor, move.id);
+  const effects = effectsFor(actor, move.uses ?? move.id);
   const keys = move.stats ?? [move.rollType, ...effects.filter(e => e.alternative).map(e => e.alternative)];
   return { keys, item, effects, move };
 }
@@ -69,20 +85,35 @@ export async function rollMove(actor, item) {
 
 // HMW, с. 24 и 27. Любая проверка характеристики использует 2d6.
 // Сохранённые в PbtA формула, режим броска и Hold не участвуют.
-async function check(actor, { keys, item, move, effects = [] }) {
+async function check(actor, request) {
   if (!canEdit(actor)) return;
-  const choice = await ask(actor, item, keys, effects);
-  if (!keys.includes(choice?.stat) || !canEdit(actor)) return;
+  const { keys, item, move, effects = [] } = request;
+  const choice = await ask(actor, item, keys, effects, move?.id === "assist");
+  if (!keys.includes(choice?.stat)) return;
+  return inOrder(actor, () => execute(actor, request, choice));
+}
+
+async function execute(actor, { item, move, effects = [] }, choice) {
+  if (!canEdit(actor)) return;
   if (item && (actor.items.get(item.id) !== item || definition(item) !== move)) return;
   if (item) {
-    const current = effectsFor(actor, move.id);
+    const current = effectsFor(actor, move.uses ?? move.id);
     if (effects.length !== current.length || effects.some((effect, i) => effect.move !== current[i].move)) return;
   }
 
+  let target;
+  if (move?.id === "assist") {
+    target = targets(actor).find(other => other.id === choice.targetId);
+    if (!target) {
+      ui.notifications.warn(labels.Moves.InvalidTarget);
+      return;
+    }
+  }
   const { stat, modifier, selected } = choice;
+  const used = active(actor, move?.id);
   const value = actor.system.stats[stat].value;
   const itemMod = item?.system.rollMod ?? 0;
-  const terms = [value, itemMod, modifier, ...selected.map(r => r.value)];
+  const terms = [value, itemMod, modifier, ...used.map(r => r.value)];
   if (!terms.every(Number.isSafeInteger)) throw new Error(labels.Moves.RollError);
   const formula = rules.rollFormula + terms
     .filter(n => n !== 0)
@@ -94,15 +125,24 @@ async function check(actor, { keys, item, move, effects = [] }) {
   const result = outcome(roll.total, actor, stat);
   const upgrade = applied.find(effect => effect.upgrade && result.result === "partial");
   if (upgrade) result.result = "success";
-  return postResult({
-    actor, item, move, roll, stat, value: signed(value), applied, upgrade,
+  const message = await postResult({
+    actor, target, item, move, roll, stat, value: signed(value), applied, upgrade,
     modifiers: [
       ...(itemMod ? [`${labels.Moves.ItemModifier} ${signed(itemMod)}`] : []),
       ...(modifier ? [`${labels.Moves.Modifier} ${signed(modifier)}`] : []),
-      ...selected.map(r => r.label)
+      ...used.map(r => r.label)
     ],
     ...result
   });
+  if (message) {
+    try {
+      await consume(actor, used);
+    } catch (error) {
+      console.error(labels.Moves.SaveError, error);
+      ui.notifications.error(labels.Moves.SaveError);
+    }
+  }
+  return message;
 }
 
 const bound = new WeakSet();

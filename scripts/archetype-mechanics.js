@@ -73,14 +73,8 @@ export function effectsFor(actor, moveId) {
     .map(move => ({ move, ...effects[move.id] }));
 }
 
-export function modifiers(effects) {
-  return [
-    ...mechanics.modifiers.map(({ id, value }) => ({
-      key: id, value, label: `${labels.Moves[id]} +${value}`,
-      hint: effects.filter(effect => effect.bonus === id).map(({ move }) => `${move.name} · ${move.description}`).join("\n")
-    })),
-    ...effects.filter(effect => effect.condition).map(effect => ({
-      key: effect.move.id, value: 0, label: effect.condition, hint: effect.move.description
-    }))
-  ];
+export function conditions(effects) {
+  return effects.filter(effect => effect.condition).map(effect => ({
+    key: effect.move.id, label: effect.condition, hint: effect.move.description
+  }));
 }

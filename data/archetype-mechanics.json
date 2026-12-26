@@ -8,9 +8,20 @@
     {"id":"demons","name":"Эра демонов","years":"2010-е","fear":"Проведи незнакомый тебе мистический обряд и сними 1 пункт страха."}
   ],
   "modifiers": [
-    {"id":"forward","value":1},
-    {"id":"ongoing","value":1}
+    {"id":"forward","value":1,"once":true},
+    {"id":"forwardPenalty","value":-1,"once":true},
+    {"id":"ongoing","value":1,"once":false},
+    {"id":"ongoingPenalty","value":-1,"once":false}
   ],
+  "awards": {
+    "brace": {"partial":"forwardPenalty"},
+    "improvise": {"success":"ongoing","partial":"ongoing"},
+    "years": {"success":"ongoing","partial":"forward","failure":"ongoingPenalty"}
+  },
+  "restrictions": {
+    "years": {"forward":{"only":"attack"}, "ongoing":{"only":"attack"}},
+    "looks": {"forwardPenalty":{"except":"persuade"}}
+  },
   "effects": {
     "attack": {
       "clever":{"alternative":"brains"},
@@ -20,20 +31,20 @@
     },
     "brace": {
       "alone":{"bonus":"forward"},
-      "queen":{"failureReminder":"Закричи во весь голос и отметь 2 очка симпатии за провал вместо 1."},
-      "lion":{"success":"Получи временный козырь на следующий ход."},
+      "queen":{"failureSympathy":2,"failure":"Закричи во весь голос. За этот провал тебе полагается 2 очка симпатии."},
+      "lion":{"award":{"success":"forward"},"success":"Получи временный козырь на следующий ход."},
       "cool":{"success":"Все рядом с тобой получают временный козырь."},
-      "faith":{"condition":"Опираюсь на молитву или святыню","replace":{"partial":"Задуманное удалось без временного штрафа. При помощи другой герой получает временный козырь."}}
+      "faith":{"skipPenalty":true,"condition":"Опираюсь на молитву или святыню","replace":{"partial":"Задуманное удалось без временного штрафа. При помощи другой герой получает временный козырь."}}
     },
     "escape": {
       "getout":{"bonus":"ongoing"},
-      "queen":{"failureReminder":"Закричи во весь голос и отметь 2 очка симпатии за провал вместо 1."}
+      "queen":{"failureSympathy":2,"failure":"Закричи во весь голос. За этот провал тебе полагается 2 очка симпатии."}
     },
     "persuade": {
       "believe":{"bonus":"forward"},
       "athlete":{"bonus":"forward"},
       "persuasion":{"bonus":"forward"},
-      "looks":{"condition":"Манипулирую с помощью привлекательности","upgrade":true,"note":"Получи временный штраф на следующий ход, кроме «Получить желаемое»."},
+      "looks":{"award":{"success":"forwardPenalty","partial":"forwardPenalty","failure":"forwardPenalty"},"condition":"Манипулирую с помощью привлекательности","upgrade":true,"note":"Получи временный штраф на следующий ход, кроме «Получить желаемое»."},
       "innocence":{"replace":{"failure":"Второстепенный персонаж сердится или возникают новые трудности. Персонаж игрока не получает очко симпатии за противодействие."}},
       "taunt":{"condition":"Дразню монстра","replace":{"partial":"Монстр поддаётся на провокацию. Получи урон вместо встречных условий."}},
       "fist":{"condition":"Добиваюсь своего силой или угрозами","replace":{"partial":"Ты получаешь желаемое без встречных условий или обязательств."},"note":"Потеряй 1 очко симпатии."}
@@ -47,7 +58,7 @@
     },
     "improvise": {
       "fan":{"questions":true},
-      "survive":{"extraQuestion":true,"replace":{"failure":"Можешь задать 1 вопрос. Режиссёр делает ход против тебя."}}
+      "survive":{"extraQuestion":true,"award":{"failure":"ongoing"},"replace":{"failure":"Можешь задать 1 вопрос. Режиссёр делает ход против тебя."}}
     }
   }
 }

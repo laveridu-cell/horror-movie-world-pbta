@@ -63,12 +63,13 @@ function eligible(actor) {
 function ungranted(actor) {
   const flags = actor.flags?.[MODULE_ID];
   return [
-    ...(flags?.commonMovesGranted ? [] : common),
+    ...common.filter(move => !flags?.commonMovesGranted || (move.id === "assist" && !flags.helpGranted)),
     ...activeMoves(actor).filter(move => !flags?.specialGranted?.[move.id])
   ];
 }
 
 const granted = `flags.${MODULE_ID}.commonMovesGranted`;
+const helpGranted = `flags.${MODULE_ID}.helpGranted`;
 
 // preCreateActor вызывается только у создателя после ActorPbta._preCreate.
 // Список предметов и отметка о выдаче сохраняются одной операцией вместе с актёром.
@@ -76,7 +77,7 @@ export function prepareMoves(actor, data, options, userId) {
   if (userId !== game.user.id || options.pack || options.temporary || !eligible(actor) || actor.flags?.[MODULE_ID]?.commonMovesGranted) return;
   if (!actor.isOwner && !game.user.can("ACTOR_CREATE")) return;
   const items = actor.toObject().items;
-  actor.updateSource({ items: [...items, ...missingMoves(items, common)], [granted]: true });
+  actor.updateSource({ items: [...items, ...missingMoves(items, common)], [granted]: true, [helpGranted]: true });
 }
 
 const pending = new WeakMap();
@@ -98,6 +99,7 @@ async function grant(actor) {
     const changes = {};
     for (const move of plan) {
       if (move.moveType) changes[`flags.${MODULE_ID}.specialGranted.${move.id}`] = true;
+      else if (move.id === "assist") changes[helpGranted] = true;
       else changes[granted] = true;
     }
     await actor.update(changes, { render: false });

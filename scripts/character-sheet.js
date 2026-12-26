@@ -6,6 +6,7 @@ import { bindDetails, renderDetails } from "./character-details.js";
 import { inactive, isValid, selection, sympathyMin } from "./archetype-mechanics.js";
 import { canEdit, isCharacter, MODULE_ID, renderTemplate } from "./resources.js";
 import { ensureMoves, reportGrantError } from "./moves.js";
+import { groups, toggle } from "./adjustments.js";
 import { bindSheetRolls } from "./rolls.js";
 import { marks, tracks } from "./tracks.js";
 
@@ -31,6 +32,7 @@ function sheetContext(actor, editable) {
   const attrs = actor.system.attributes;
   return {
     labels, editable, type,
+    adjustments: groups(actor),
     sympathyMin: sympathyMin(actor),
     sympathy: attrs.hmwSympathy.value,
     tracks: tracks.map(track => {
@@ -57,6 +59,14 @@ function reportError(error) {
 
 function bindResources(panel, app) {
   const { actor } = app;
+  panel.addEventListener("click", event => {
+    const button = event.target.closest("button[data-adjustment]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (button.disabled || !app.isEditable || !canEdit(actor)) return;
+    toggle(actor, button.dataset.adjustment).catch(reportError);
+  });
   panel.addEventListener("change", async event => {
     event.stopPropagation();
     const input = event.target;
@@ -162,7 +172,7 @@ export async function renderCharacterSheet(app, html) {
   playbook.querySelector(".hmw-entry")?.remove();
   playbook.append(entry);
   wrapper.querySelector(".hmw-resources")?.remove();
-  stats.insertAdjacentHTML("afterend", markup);
+  stats.insertAdjacentHTML("beforeend", markup);
   if (editable) bindResources(wrapper.querySelector(".hmw-resources"), app);
   description?.querySelector(":scope > .hmw-details")?.remove();
   if (details) {

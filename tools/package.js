@@ -24,6 +24,8 @@ const files = [
   "scripts/moves.js",
   "scripts/move-choice.js",
   "scripts/rolls.js",
+  "scripts/adjustments.js",
+  "scripts/chat-actions.js",
   "scripts/chat.js",
   "scripts/character-sheet.js",
   "scripts/tracks.js",

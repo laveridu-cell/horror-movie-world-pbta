@@ -20,6 +20,10 @@
     {{#each prompts}}
       <label><input type="radio" name="prompt" value="{{id}}" {{#if selected}}checked{{/if}}>{{description}}</label>
     {{/each}}
+    <label><input type="radio" name="prompt" value="custom" {{#if custom}}checked{{/if}}>{{text.Custom}}</label>
+    <label class="hmw-field" data-custom {{#unless custom}}hidden{{/unless}}>{{text.CustomLabel}}
+      <textarea name="custom" rows="3">{{previous.custom}}</textarea>
+    </label>
   </fieldset>
   <label class="hmw-field">{{text.Notes}}
     <textarea name="notes" rows="2" placeholder="{{text.BondHint}}">{{previous.notes}}</textarea>

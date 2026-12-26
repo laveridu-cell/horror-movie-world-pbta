@@ -1,4 +1,4 @@
-import { filterReminder } from "./chat.js";
+import { renderResult } from "./chat.js";
 import * as api from "./api.js";
 import { isActive, MODULE_ID } from "./resources.js";
 import { configurePbta, prepareConfig } from "./sheet-config.js";
@@ -14,4 +14,4 @@ Hooks.once("pbtaSheetConfig", configurePbta);
 Hooks.on("preCreateActor", prepareMoves);
 Hooks.on("updateActor", onMovesRequest);
 Hooks.on("renderPbtaActorSheet", renderCharacterSheet);
-Hooks.on("renderChatMessageHTML", filterReminder);
+Hooks.on("renderChatMessageHTML", renderResult);
