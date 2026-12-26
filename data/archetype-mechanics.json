@@ -13,6 +13,10 @@
     {"id":"ongoing","value":1,"once":false},
     {"id":"ongoingPenalty","value":-1,"once":false}
   ],
+  "sympathyCosts": {
+    "luck": { "cost": 1 },
+    "recover": { "cost": 5, "discounts": { "audience": 4, "virgin": 4, "favorite": 4 }, "blockedAfter": "created" }
+  },
   "awards": {
     "brace": {"partial":"forwardPenalty"},
     "improvise": {"success":"ongoing","partial":"ongoing"},

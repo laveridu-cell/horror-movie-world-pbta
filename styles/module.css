@@ -35,6 +35,24 @@
   min-width: min(27rem, 96vw);
 }
 
+.horror-movie-world-pbta.hmw-window.pbta.sheet.actor > .window-header {
+  color: white;
+  background: #111;
+}
+
+.horror-movie-world-pbta.hmw-window > .window-content {
+  scrollbar-color: #191919 transparent;
+}
+
+.horror-movie-world-pbta.hmw-window > .window-content > form {
+  scrollbar-color: auto;
+}
+
+.horror-movie-world-pbta.hmw-window > .window-content::-webkit-scrollbar-thumb {
+  background-color: #191919;
+  border-color: #191919;
+}
+
 .horror-movie-world-pbta.hmw-character {
   container: hmw / inline-size;
   --hmw-accent: #892c36;
@@ -47,7 +65,7 @@
 
 .horror-movie-world-pbta.hmw-character .sheet-playbook .hmw-entry {
   color: #fff;
-  background: var(--hmw-accent);
+  background: #111;
   border: 0;
   padding: 0.3rem 0.6rem;
   font-weight: bold;
@@ -57,8 +75,24 @@
 }
 
 .horror-movie-world-pbta.hmw-character .hmw-entry:hover:not(:disabled) {
-  background: #651e29;
+  background: #383838;
   color: white;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--stats .stat {
+  background: #202020;
+  /* При обновлении листа PbtA иначе анимирует переход от синего фона. */
+  transition: none;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--stats .stat:hover {
+  background: #383838;
+}
+
+.horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes .cell--stats .stat .stat-value {
+  color: #fff;
+  background: #080808;
+  border-color: #484848;
 }
 
 .horror-movie-world-pbta.hmw-character .sheet-top .sheet-attributes {
@@ -343,7 +377,14 @@
   max-width: 60%;
 }
 
-.horror-movie-world-pbta.hmw-result .hmw-claim {
+.horror-movie-world-pbta.hmw-payment label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.horror-movie-world-pbta:is(.hmw-payment, .hmw-result) .hmw-claim {
   width: 100%;
   margin-top: 0.45rem;
   padding: 0.35rem;
@@ -585,4 +626,154 @@
 
 .horror-movie-world-pbta.hmw-editor .hmw-field[hidden] {
   display: none;
+}
+
+/* Сохраняем штатные поля имени и изображения. Прежние данные доступны под листом. */
+.horror-movie-world-pbta.hmw-threat {
+  container: hmw-threat / inline-size;
+  overflow-wrap: anywhere;
+}
+
+.horror-movie-world-pbta.hmw-threat:has(.hmw-native:not([open])) > :is(.sheet-top, .sheet-bottom) {
+  display: none;
+}
+
+.horror-movie-world-pbta.hmw-threat .sheet-header .sheet-header__fields {
+  display: grid;
+  grid-template-columns: min(28cqi, 8.25rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0.6rem 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.horror-movie-world-pbta.hmw-threat .sheet-header .cell--image {
+  grid-row: 1 / 3;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  align-self: start;
+  background: #171717;
+  border-radius: 0.2rem;
+}
+
+.horror-movie-world-pbta.hmw-threat .sheet-header .cell--image .profile-img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+.horror-movie-world-pbta.hmw-threat .sheet-header input.input--title {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  font: 600 1.25rem "HMW Roboto Condensed", sans-serif;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-threat-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-kind {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 0.2rem;
+  padding: 0.38rem 0.55rem;
+  background: #151515;
+  color: #fff;
+  font: 600 1.05rem/1.2 "HMW Roboto Condensed", sans-serif;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-kind span {
+  color: #ddd;
+  border-right: 1px solid #888;
+  padding-right: 0.65rem;
+  margin-right: 0.65rem;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-impulse {
+  line-height: 1.4;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-impulse strong {
+  margin-right: 0.5rem;
+}
+
+.horror-movie-world-pbta.hmw-threat .sheet-header .hmw-edit-threat {
+  width: auto;
+  height: auto;
+  min-height: 1.8rem;
+  padding: 0.25rem 0.6rem;
+  line-height: 1.25;
+  white-space: normal;
+  background: #111;
+  color: white;
+  border: 0;
+  margin: auto 0 0;
+}
+
+.horror-movie-world-pbta.hmw-threat .sheet-header .hmw-edit-threat:hover {
+  background: #383838;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-threat-body .cell__title {
+  font: 600 1.2rem "HMW Roboto Condensed", sans-serif;
+  letter-spacing: normal;
+  margin-bottom: 0;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-threat-moves {
+  padding: 0;
+  margin: 0 0 0.9rem;
+  list-style: none;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-threat-moves li {
+  display: flex;
+  align-items: baseline;
+  padding: 0.38rem 0.2rem;
+  gap: 0.65rem;
+  border-bottom: 1px solid #0002;
+  font: 600 1.08rem/1.25 "HMW Roboto Condensed", sans-serif;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-threat-moves li::before {
+  content: "";
+  flex: none;
+  width: 0.35rem;
+  height: 0.35rem;
+  transform: translateY(-0.15rem) rotate(45deg);
+  background: currentColor;
+}
+
+.horror-movie-world-pbta.hmw-threat p {
+  line-height: 1.45;
+  margin: 0.4rem 0 0.85rem;
+  white-space: pre-wrap;
+}
+
+.horror-movie-world-pbta.hmw-threat .hmw-native {
+  margin-block: 0.85rem;
+}
+
+.horror-movie-world-pbta:is(.hmw-threat, .hmw-threat-editor) summary {
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.horror-movie-world-pbta.hmw-threat-editor [hidden] {
+  display: none;
+}
+
+.horror-movie-world-pbta.hmw-threat-editor details label {
+  margin-top: 0.6rem;
+}
+
+.horror-movie-world-pbta.hmw-threat-editor textarea {
+  line-height: 1.4;
+  resize: vertical;
 }

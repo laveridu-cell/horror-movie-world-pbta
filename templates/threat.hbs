@@ -1,0 +1,25 @@
+<section class="hmw-threat-summary">
+  {{#if variant}}
+    <div class="hmw-kind"><span>{{variant.categoryName}}</span><strong>{{variant.typeName}}</strong></div>
+    {{#if variant.impulse}}<div class="hmw-impulse"><strong>{{text.Impulse}}</strong> {{variant.impulse}}</div>{{/if}}
+  {{else}}
+    <p>{{#if editable}}{{text.Empty}}{{else}}{{text.Unconfigured}}{{/if}}</p>
+  {{/if}}
+  {{#if editable}}
+    <button type="button" class="hmw-edit-threat"><i class="fa-solid fa-pen" aria-hidden="true"></i>
+      {{#if variant}}{{text.Edit}}{{else}}{{text.Configure}}{{/if}}
+    </button>
+  {{/if}}
+</section>
+<section class="hmw-threat-body">
+  {{#if variant.moves.length}}
+    <h2 class="cell__title">{{text.Moves}}</h2>
+    <ul class="hmw-threat-moves">
+      {{#each variant.moves}}<li>{{this}}</li>{{/each}}
+    </ul>
+  {{/if}}
+  {{#each fields}}
+    {{#if value}}<h2 class="cell__title">{{name}}</h2><p>{{value}}</p>{{/if}}
+  {{/each}}
+  <details class="hmw-native" {{#if open}}open{{/if}}><summary>{{text.Native}}</summary></details>
+</section>

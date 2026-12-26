@@ -14,7 +14,7 @@ export function prepareConfig() {
   config.actorTypes = {
     ...previous,
     character: config.actorTypes.character,
-    npc: previous?.npc ?? config.actorTypes.npc
+    npc: { ...(previous?.npc ?? config.actorTypes.npc), label: labels.Npc }
   };
   game.pbta.sheetConfig = config;
 }

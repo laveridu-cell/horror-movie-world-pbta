@@ -1005,3 +1005,150 @@ test("Разовая отметка, изменённая во время дос
   assert.equal(message.roll.total, 10);
   assert.equal(actor.flags[scope].adjustments.forward.token, "new");
 });
+
+function linkMove(item, overrides = {}) {
+  const message = {
+    id: "linked" + item.id, isAuthor: true, isContentVisible: true, speaker: { actor: item.actor.id },
+    flags: {},
+    content: '<section class="pbta-chat-card" data-actor-id="' + item.actor.id + '" data-item-id="' +
+      item.id + '">' + item.system.description + "</section>",
+    updateSource(changes) { this.flags[scope] = changes["flags." + scope]; },
+    ...overrides
+  };
+  hooks.preCreateChatMessage(message, {}, {}, game.user.id);
+  return message;
+}
+
+test("Отправка хода бесплатна, потратить симпатию с одной карточки можно однократно", async () => {
+  const { actor, move, evaluated } = rolling();
+  const attrs = actor.system.attributes;
+  actor.flags[scope].adjustments = { forward: true };
+  attrs.hmwSympathy.value = 6;
+  const before = structuredClone(attrs);
+  for (const [id, cost] of [["recover", 5], ["luck", 1]]) {
+    const writes = actor.writes.length;
+    const message = linkMove(move(id));
+    const first = card(message);
+    hooks.renderChatMessageHTML(message, first);
+    assert.ok(message.content.includes(move(id).system.description));
+    assert.equal(first.querySelectorAll(".hmw-payment").length, 1);
+    const button = first.querySelector("button");
+    assert.ok(button.textContent.startsWith("Потратить " + cost));
+    assert.equal(actor.writes.length, writes);
+    const duplicate = card(message).querySelector("button");
+    button.click();
+    button.click();
+    duplicate.click();
+    await tick();
+    assert.equal(actor.writes.length, writes + 1);
+    before.hmwSympathy.value -= cost;
+    assert.deepEqual(attrs, before);
+    assert.deepEqual(actor.flags[scope].adjustments, { forward: true });
+    assert.ok(button.disabled);
+    const reopened = card(message).querySelector("button");
+    assert.ok(reopened.disabled);
+    assert.equal(reopened.textContent, "✓ Потрачено");
+  }
+  assert.equal(evaluated.length, 0);
+});
+
+test("Цена восстановления учитывает обязательные, выбранные и заимствованные ходы", async () => {
+  for (const [id, picked, borrowed, cost] of [
+    ["innocent", null, "", 4],
+    ["nerd", ["virgin", "fan"], "", 4],
+    ["nerd", ["fan", "lion"], "", 5],
+    ["child", ["favorite", "bait"], "", 4],
+    ["child", ["safe", "bait"], "", 5],
+    ["loner", ["talents", "friend"], "virgin", 4],
+    ["loner", ["talents", "friend"], "lion", 5]
+  ]) {
+    const { actor, api, move } = rolling();
+    actor.flags[scope].archetypeId = id;
+    if (picked) await api.moveChoice.save(actor, id, { picked, borrowed });
+    actor.system.attributes.hmwSympathy.value = 5;
+    const recovery = linkMove(move("recover"));
+    assert.equal(recovery.flags[scope].offers.spend, cost, id);
+    assert.equal(linkMove(move("luck")).flags[scope].offers.spend, 1, id);
+    card(recovery).querySelector("button").click();
+    await tick();
+    assert.equal(actor.system.attributes.hmwSympathy.value, 5 - cost);
+  }
+});
+
+test("Нехватка симпатии оставляет кнопку доступной, «Красотка в беде» не позволяет тратить в долг", async () => {
+  const { actor, api, move } = rolling();
+  actor.flags[scope].archetypeId = "chick";
+  await api.moveChoice.save(actor, "chick", { picked: ["alpha", "beauty"] });
+  const button = card(linkMove(move("luck"))).querySelector("button");
+  const balance = actor.system.attributes.hmwSympathy;
+  const writes = actor.writes.length;
+  let warning;
+  ui.notifications.warn = message => { warning = message; };
+  balance.value = 0;
+  button.click();
+  await tick();
+  assert.match(warning, /Недостаточно/);
+  assert.equal(actor.writes.length, writes);
+  assert.equal(balance.value, 0);
+  assert.ok(!button.disabled);
+  balance.value = 1;
+  button.click();
+  await tick();
+  assert.ok(button.disabled);
+  assert.equal(balance.value, 0);
+});
+
+test("Профессор с «Что я наделал?!» подтверждает возможность восстановления только при оплате", async () => {
+  const { actor, api, move } = rolling();
+  actor.flags[scope].archetypeId = "professor";
+  await api.moveChoice.save(actor, "professor", { picked: ["created", "monologue"] });
+  actor.system.attributes.hmwSympathy.value = 5;
+  assert.equal(card(linkMove(move("luck"))).querySelector("input"), null);
+  const payment = card(linkMove(move("recover")));
+  document.body.append(payment);
+  const button = payment.querySelector("button");
+  assert.ok(button.disabled);
+  const check = payment.querySelector("input[type=checkbox]");
+  check.click();
+  assert.ok(!button.disabled);
+  button.click();
+  await tick();
+  assert.equal(actor.system.attributes.hmwSympathy.value, 0);
+  assert.ok(check.parentElement.hidden && button.disabled);
+});
+
+test("Платить может только автор-владелец с видимой карточкой, актуальной ценой и ходом", async () => {
+  const { actor, move, api, items } = rolling();
+  actor.system.attributes.hmwSympathy.value = 6;
+  const luck = move("luck");
+  for (const wrong of [linkMove(move("attack")), linkMove(luck, { isRoll: true }),
+    linkMove(luck, { speaker: { actor: "other" } }), linkMove(luck, { content: "<p>Словить удачу</p>" })]) {
+    assert.equal(wrong.flags[scope], undefined);
+  }
+  const message = linkMove(luck);
+  assert.equal(card({ ...message, isAuthor: false }).querySelector("button"), null);
+  assert.equal(card({ ...message, isContentVisible: false }).querySelector("button"), null);
+  const button = card(message).querySelector("button");
+  actor.isOwner = false;
+  assert.equal(card(message).querySelector("button"), null);
+  button.click();
+  await tick();
+  assert.equal(actor.writes.length, 0);
+  actor.isOwner = true;
+  items.splice(items.indexOf(luck), 1);
+  button.click();
+  await tick();
+  assert.equal(actor.writes.length, 0);
+  actor.flags[scope].archetypeId = "nerd";
+  await api.moveChoice.save(actor, "nerd", { picked: ["virgin", "fan"] });
+  const stale = card(linkMove(move("recover"))).querySelector("button");
+  await api.moveChoice.save(actor, "nerd", { picked: ["lion", "fan"] });
+  assert.ok(move("virgin"));
+  let warning;
+  ui.notifications.warn = message => { warning = message; };
+  stale.click();
+  await tick();
+  assert.match(warning, /заново/);
+  assert.equal(actor.system.attributes.hmwSympathy.value, 6);
+  assert.equal(linkMove(move("recover")).flags[scope].offers.spend, 5);
+});

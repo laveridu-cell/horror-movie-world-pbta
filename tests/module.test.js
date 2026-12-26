@@ -142,7 +142,7 @@ test("Первый запуск без сети, обычное открытие
   assert.equal(game.pbta, undefined);
 
   initialize();
-  const previous = { tomlString: "не менять", actorTypes: { npc: { label: "NPC" }, extra: {} } };
+  const previous = { tomlString: "не менять", actorTypes: { npc: { label: "NPC", attributes: { legacy: {} } }, extra: {} } };
   const writes = [];
   game.user = { isGM: true };
   game.settings = { set: async (...args) => { writes.push(args); } };
@@ -157,7 +157,8 @@ test("Первый запуск без сети, обычное открытие
   assert.deepEqual(Object.values(character.stats).map(s => s.label), statLabels);
   assert.deepEqual(Object.values(character.moveTypes).map(m => m.label), ["Основные ходы", "Ходы персонажа", "Ходы страха и смерти"]);
   assert.deepEqual(Object.keys(character.details), ["biography", "notes"]);
-  assert.deepEqual(config.actorTypes.npc, previous.actorTypes.npc);
+  assert.deepEqual(config.actorTypes.npc, { ...previous.actorTypes.npc, label: "Угроза" });
+  assert.equal(previous.actorTypes.npc.label, "NPC");
   assert.deepEqual(config.actorTypes.extra, {});
   assert.deepEqual(writes, [["pbta", "sheetConfigOverride", true]]);
 

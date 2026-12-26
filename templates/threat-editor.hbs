@@ -1,0 +1,27 @@
+<section class="horror-movie-world-pbta hmw-editor hmw-threat-editor">
+  <div class="hmw-pair">
+    <label class="hmw-field">{{text.Category}}
+      <select name="category">
+        <option value="">{{text.PickCategory}}</option>
+        {{#each categories}}<option value="{{id}}">{{name}}</option>{{/each}}
+        <option value="custom">{{text.Custom}}</option>
+      </select>
+    </label>
+    <label class="hmw-field">{{text.Type}}<select name="type"></select></label>
+  </div>
+  <div class="hmw-pair" data-custom hidden>
+    <label class="hmw-field" hidden>{{text.CategoryName}}<input type="text" name="categoryName"></label>
+    <label class="hmw-field">{{text.TypeName}}<input type="text" name="typeName"></label>
+  </div>
+  <label class="hmw-field">{{text.Impulse}}<input type="text" name="impulse" disabled></label>
+  <label class="hmw-field">{{text.Moves}}
+    <textarea name="moves" rows="8" disabled></textarea>
+    <small>{{text.Hint}}</small>
+  </label>
+  <details {{#if expanded}}open{{/if}}>
+    <summary>{{text.Details}}</summary>
+    {{#each fields}}
+      <label class="hmw-field">{{name}}<textarea name="{{key}}" rows="3">{{value}}</textarea></label>
+    {{/each}}
+  </details>
+</section>
